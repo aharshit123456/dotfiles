@@ -28,7 +28,7 @@ const drag = (key, extra = {}) => ({
 });
 
 export const className = css`
-  left: 74px; top: 242px; font-family: -apple-system, sans-serif; font-size: 11px; color: #f3ecff;
+  left: 62px; top: 210px; font-family: -apple-system, sans-serif; font-size: 11px; color: #f3ecff;
   -webkit-user-select: none; user-select: none; cursor: default;
   img { -webkit-user-drag: none; pointer-events: none; }
   .root { position: relative; cursor: grab; }
@@ -55,7 +55,7 @@ export const render = ({ output }) => {
   try { s = JSON.parse(out); } catch (e) {}
   if (!s) return null;
   return (
-    <div className="root pills" {...drag("sakura-pos-system", vars(th, "system"))}>
+    <div className="root pills" {...drag("sakura-pos2-system", vars(th, "system"))}>
       <Pill label="cpu" v={s.cpu} />
       <Pill label="mem" v={s.mem} />
     </div>

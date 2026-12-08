@@ -37,7 +37,7 @@ const until = (t) => {
 };
 
 export const className = css`
-  left: 70px; bottom: 86px; font-family: -apple-system, sans-serif; color: #fff;
+  left: 60px; bottom: 84px; font-family: -apple-system, sans-serif; color: #fff;
   -webkit-user-select: none; user-select: none; cursor: default;
   img { -webkit-user-drag: none; pointer-events: none; }
   .root { position: relative; cursor: grab; }
@@ -67,7 +67,7 @@ export const render = ({ output }) => {
   try { d = JSON.parse(out); } catch (e) {}
   if (!d || !d.items || !d.items.length) return null;
   return (
-    <div className="root halo" {...drag("sakura-pos-anime", vars(th, "anime"))}>
+    <div className="root halo" {...drag("sakura-pos2-anime", vars(th, "anime"))}>
       <div className="head"><b>up next</b>{d.mode === "user" ? `@${d.user}` : "popular this season"}{d.stale ? " · offline" : ""}</div>
       <div className="shelf">
         {d.items.slice(0, 5).map((i) => {

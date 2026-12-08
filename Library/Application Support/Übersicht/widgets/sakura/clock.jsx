@@ -36,7 +36,7 @@ const moon = (d) => {
 const greet = (h) => (h < 5 ? "late night" : h < 12 ? "good morning" : h < 17 ? "good afternoon" : h < 22 ? "good evening" : "late night");
 
 export const className = css`
-  left: 72px; top: 96px; color: #fff; font-family: -apple-system, sans-serif;
+  left: 60px; top: 64px; color: #fff; font-family: -apple-system, sans-serif;
   -webkit-user-select: none; user-select: none; cursor: default;
   img { -webkit-user-drag: none; pointer-events: none; }
   .root { position: relative; cursor: grab; }
@@ -58,7 +58,7 @@ export const render = ({ output }) => {
   const hh = String(d.getHours()).padStart(2, "0"), mm = String(d.getMinutes()).padStart(2, "0");
   const date = d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
   return (
-    <div className="root halo" {...drag("sakura-pos-clock", vars(th, "clock"))}>
+    <div className="root halo" {...drag("sakura-pos2-clock", vars(th, "clock"))}>
       <div className="greet">{greet(d.getHours())}</div>
       <div className="time">{hh}<span>:</span>{mm}</div>
       <div className="date">{date}<em>{moon(d)}</em></div>

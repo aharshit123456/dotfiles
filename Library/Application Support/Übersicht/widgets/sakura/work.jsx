@@ -30,7 +30,7 @@ const drag = (key, extra = {}) => ({
 const CI = { SUCCESS: "#8ff0d0", FAILURE: "#ff6b8b", ERROR: "#ff6b8b", PENDING: "#ffe58a", EXPECTED: "#ffe58a" };
 
 export const className = css`
-  left: 466px; bottom: 86px; font-family: -apple-system, sans-serif; color: #f3ecff;
+  right: 140px; bottom: 84px; font-family: -apple-system, sans-serif; color: #f3ecff;
   -webkit-user-select: none; user-select: none; cursor: default;
   img { -webkit-user-drag: none; pointer-events: none; }
   .root { position: relative; cursor: grab; }
@@ -59,7 +59,7 @@ export const render = ({ output }) => {
   try { s = JSON.parse(out).data.search; } catch (e) {}
   if (!s) return null;
   return (
-    <div className="root card" {...drag("sakura-pos-work", vars(th, "work"))}>
+    <div className="root card" {...drag("sakura-pos2-work", vars(th, "work"))}>
       <div className="head"><b>open prs</b><span>{s.issueCount}</span></div>
       {s.nodes.slice(0, 6).map((p) => {
         const col = CI[p.commits.nodes[0]?.commit.statusCheckRollup?.state] || "#8a72a6";

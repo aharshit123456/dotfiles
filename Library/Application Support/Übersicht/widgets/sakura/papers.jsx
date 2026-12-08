@@ -30,7 +30,7 @@ const drag = (key, extra = {}) => ({
 const open = (url) => () => { if (!moved) run(`open '${url}'`); };
 
 export const className = css`
-  left: 466px; top: 262px; font-family: -apple-system, sans-serif; color: #f3ecff;
+  right: 140px; top: 56px; font-family: -apple-system, sans-serif; color: #f3ecff;
   -webkit-user-select: none; user-select: none; cursor: default;
   .root { position: relative; cursor: grab; }
   .card { width: 318px; padding: 11px 14px 6px; border-radius: 14px;
@@ -55,7 +55,7 @@ export const render = ({ output }) => {
   try { d = JSON.parse(out); } catch (e) {}
   if (!d || !d.items || !d.items.length) return null;
   return (
-    <div className="root card" {...drag("sakura-pos-papers", vars(th, "papers"))}>
+    <div className="root card" {...drag("sakura-pos2-papers", vars(th, "papers"))}>
       <div className="head"><b>trending papers</b><span>{d.stale ? "offline" : "hugging face"}</span></div>
       {d.items.map((p) => (
         <div className="paper" key={p.id} onClick={open(p.url)}>

@@ -19,14 +19,7 @@ ZED_GEN = os.path.join(HOME, ".config/zed/theme-src/make_sakura.py")
 ZED_THEME = os.path.join(HOME, ".config/zed/themes/sakura.json")
 
 # Default widget areas in screen points (x0, y0, x1, y1), generous so small drags stay covered.
-REGIONS = {
-    "clock":  (50, 80, 430, 245),
-    "system": (60, 232, 340, 276),
-    "manga":  (450, 85, 740, 260),
-    "papers": (450, 250, 800, 470),
-    "anime":  (55, None, 480, None),   # bottom-anchored, filled in below
-    "work":   (450, None, 800, None),
-}
+REGIONS = {}  # filled in main() from the screen size; keep in sync with the widgets' CSS positions
 TEXT_L = 0.79          # relative luminance of the widgets' text colour (#eadcff)
 SCRIM_L = 0.006        # luminance of the backdrop tint (#120a1c)
 MIN_ALPHA = {"clock": 0.0, "system": 0.12, "manga": 0.0, "anime": 0.0, "work": 0.22, "papers": 0.22}
@@ -90,9 +83,15 @@ def main(path):
     lum_sharp = luminance(shown)
     lum_blur = luminance(shown.filter(ImageFilter.GaussianBlur(18)))   # widgets blur their backdrop
 
-    regions = dict(REGIONS)
-    regions["anime"] = (55, sh - 300, 480, sh - 80)
-    regions["work"] = (450, sh - 260, 800, sh - 80)
+    # Widget areas in screen points (x0, y0, x1, y1), a little generous so small drags stay covered.
+    regions = {
+        "clock":  (40, 50, 430, 205),
+        "system": (45, 200, 330, 250),
+        "manga":  (40, 255, 360, 410),
+        "anime":  (40, sh - 290, 480, sh - 70),
+        "papers": (sw - 480, 40, sw - 120, 330),
+        "work":   (sw - 480, sh - 270, sw - 120, sh - 70),
+    }
 
     # 4.5:1 for the widget text colour -> background luminance must stay below this
     max_bg = (TEXT_L + 0.05) / 4.5 - 0.05

@@ -29,7 +29,7 @@ const drag = (key, extra = {}) => ({
 });
 
 export const className = css`
-  left: 466px; top: 100px; font-family: -apple-system, sans-serif; color: #f3ecff;
+  left: 62px; top: 272px; font-family: -apple-system, sans-serif; color: #f3ecff;
   -webkit-user-select: none; user-select: none; cursor: default;
   img { -webkit-user-drag: none; pointer-events: none; }
   .root { position: relative; cursor: grab; }
@@ -57,7 +57,7 @@ export const render = ({ output }) => {
   try { list = JSON.parse(out).filter((m) => m.title); } catch (e) {}
   if (!list.length) return null;
   return (
-    <div className="root halo box" {...drag("sakura-pos-manga", vars(th, "manga"))}>
+    <div className="root halo box" {...drag("sakura-pos2-manga", vars(th, "manga"))}>
       <div className="head"><b>reading</b></div>
       {list.slice(0, 5).map((m, n) => (
         <div className={`item ${m.status || ""}`} key={n}>

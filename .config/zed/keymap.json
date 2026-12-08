@@ -1,0 +1,56 @@
+// Extra keys on top of the VS Code keymap.
+// The VS Code debug keys still work: F5 start/continue, F9 breakpoint, F10 step over, F11 step in.
+[
+  {
+    "bindings": {
+      // Zen: hide/show every panel at once, then centered layout for reading
+      "cmd-k z": "workspace::ToggleAllDocks",
+      "cmd-k shift-z": "workspace::ToggleCenteredLayout",
+      // Make the current pane full screen (works on the agent, terminal or debugger too)
+      "cmd-k m": "workspace::ToggleZoom",
+
+      // Jump between the three work areas
+      "cmd-k a": "agent::ToggleFocus",
+      "cmd-k d": "debug_panel::ToggleFocus",
+      "cmd-k e": "project_panel::ToggleFocus",
+      "cmd-k o": "outline_panel::ToggleFocus",
+      "cmd-k g": "git_panel::ToggleFocus",
+
+      // Tasks: pick one / rerun the last one
+      "cmd-k ;": "task::Spawn",
+      "cmd-k r": "task::Rerun",
+
+      // Debugger without F-keys (Mac F-keys are media keys unless you hold fn)
+      "cmd-k shift-d": "debugger::Start",
+      "cmd-k b": "editor::ToggleBreakpoint",
+      "cmd-k x": "debugger::Stop",
+      "cmd-alt-c": "debugger::Continue",
+      "cmd-alt-o": "debugger::StepOver",
+      "cmd-alt-i": "debugger::StepInto",
+      "cmd-alt-u": "debugger::StepOut",
+
+      // Documents & data (tasks in tasks.json)
+      "cmd-k p": ["task::Spawn", { "task_name": "docs: read PDF / Excel / Word as Markdown" }],
+      "cmd-k t": ["task::Spawn", { "task_name": "docs: explore CSV / Excel table (VisiData)" }],
+      "cmd-k l": ["task::Spawn", { "task_name": "docs: Quick Look a file" }],
+
+      // Multi-pane code. cmd-\ (VS Code default) splits right with the same file.
+      // These MOVE the current tab into a new pane, so 3-4 files side by side is a few presses:
+      "cmd-k \\": "pane::SplitAndMoveRight",
+      "cmd-k -": "pane::SplitAndMoveDown",
+      "cmd-k j": "pane::JoinAll",
+      // Hop between panes
+      "ctrl-cmd-left": "workspace::ActivatePaneLeft",
+      "ctrl-cmd-right": "workspace::ActivatePaneRight",
+      "ctrl-cmd-up": "workspace::ActivatePaneUp",
+      "ctrl-cmd-down": "workspace::ActivatePaneDown"
+    }
+  },
+  {
+    // In the file panel: open the selected file in its Mac app (PDF -> Preview, xlsx -> Numbers/Excel)
+    "context": "ProjectPanel && not_editing",
+    "bindings": {
+      "cmd-enter": "project_panel::OpenWithSystem"
+    }
+  }
+]

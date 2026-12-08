@@ -1,0 +1,12 @@
+#!/bin/zsh
+# git for the dotfiles repo: files stay where apps expect them, ~/.dotfiles holds the history.
+#   dot status | dot add <file> | dot commit -m "..." | dot push
+#   dot save ["message"]  -> commit every tracked change and push
+if [ "$1" = save ]; then
+  shift
+  git --git-dir=$HOME/.dotfiles --work-tree=$HOME add -u &&
+  git --git-dir=$HOME/.dotfiles --work-tree=$HOME commit -m "${1:-update configs}" &&
+  git --git-dir=$HOME/.dotfiles --work-tree=$HOME push
+else
+  exec git --git-dir=$HOME/.dotfiles --work-tree=$HOME "$@"
+fi

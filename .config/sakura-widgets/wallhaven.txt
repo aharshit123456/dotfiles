@@ -1,0 +1,7 @@
+# Wallhaven IDs for the rotating wallpaper (https://wallhaven.cc/w/<id>). fetch-wallpapers.sh downloads them.
+01-sakura-city-purple ogjwvl
+02-sakura-city gwdvxq
+03-starry-city w5w136
+04-chibi-sky w5x2yq
+05-seaside-station w5lpm6
+06-sakura-street zp95go

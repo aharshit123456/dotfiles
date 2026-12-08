@@ -1,0 +1,67 @@
+// Global tasks: run with cmd-k ; (task picker) or cmd-shift-p "task: spawn".
+// Python tasks use the project's .venv when there is one.
+[
+  {
+    "label": "claude: new session in terminal",
+    "command": "claude",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": true,
+    "allow_concurrent_runs": true,
+    "reveal": "always"
+  },
+  {
+    "label": "pytest: current file",
+    "command": "if [ -x .venv/bin/python ]; then .venv/bin/python -m pytest \"$ZED_RELATIVE_FILE\" -x -q; else python3 -m pytest \"$ZED_RELATIVE_FILE\" -x -q; fi",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "reveal": "always"
+  },
+  {
+    "label": "ruff: check current file",
+    "command": "if [ -x .venv/bin/ruff ]; then .venv/bin/ruff check \"$ZED_RELATIVE_FILE\"; else uvx ruff check \"$ZED_RELATIVE_FILE\"; fi",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "reveal": "always"
+  },
+  {
+    "label": "git: diff stat vs staging",
+    "command": "git fetch -q origin staging && git diff --stat origin/staging...HEAD",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "reveal": "always"
+  },
+
+  // ── Documents & data (Zed can't open binary files, so these convert or hand off) ──
+  // First run of each downloads the tool via uvx (~30s), after that it's instant.
+  {
+    "label": "docs: read PDF / Excel / Word as Markdown",
+    "command": "f=$(find . -type f \\( -iname '*.pdf' -o -iname '*.xlsx' -o -iname '*.xls' -o -iname '*.docx' -o -iname '*.pptx' \\) -not -path '*/.git/*' -not -path '*/node_modules/*' -not -path '*/.venv/*' -not -path '*/build/*' -not -path '*/Pods/*' | sed 's|^\\./||' | sort | fzf --prompt='read> ' --height=60%) || exit 0; out=\"$HOME/.cache/zed-docs/$(basename \"$f\").md\"; mkdir -p \"$(dirname \"$out\")\"; echo \"converting $f ...\"; uvx -q --from 'markitdown[pdf,xlsx,xls,docx,pptx]' markitdown \"$f\" -o \"$out\" && zed \"$out\" && echo \"opened $out (cmd-shift-v for preview)\"",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": true,
+    "allow_concurrent_runs": true,
+    "reveal": "always",
+    "hide": "on_success"
+  },
+  {
+    "label": "docs: explore CSV / Excel table (VisiData)",
+    "command": "f=$(find . -type f \\( -iname '*.csv' -o -iname '*.tsv' -o -iname '*.xlsx' -o -iname '*.xls' -o -iname '*.json' \\) -not -path '*/.git/*' -not -path '*/node_modules/*' -not -path '*/.venv/*' -not -path '*/build/*' | sed 's|^\\./||' | sort | fzf --prompt='table> ' --height=60%) || exit 0; uvx -q --with openpyxl --with xlrd visidata \"$f\"",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": true,
+    "allow_concurrent_runs": true,
+    "reveal": "always"
+  },
+  {
+    "label": "docs: explore current file (VisiData)",
+    "command": "uvx -q --with openpyxl --with xlrd visidata \"$ZED_FILE\"",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": true,
+    "allow_concurrent_runs": true,
+    "reveal": "always"
+  },
+  {
+    "label": "docs: Quick Look a file",
+    "command": "f=$(find . -type f \\( -iname '*.pdf' -o -iname '*.xlsx' -o -iname '*.xls' -o -iname '*.csv' -o -iname '*.docx' -o -iname '*.pptx' -o -iname '*.png' -o -iname '*.jpg' -o -iname '*.mp4' \\) -not -path '*/.git/*' -not -path '*/node_modules/*' -not -path '*/.venv/*' -not -path '*/build/*' | sed 's|^\\./||' | sort | fzf --prompt='look> ' --height=60%) || exit 0; qlmanage -p \"$f\" >/dev/null 2>&1",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": true,
+    "allow_concurrent_runs": true,
+    "reveal": "always",
+    "hide": "always"
+  }
+]

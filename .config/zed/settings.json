@@ -1,0 +1,138 @@
+// Zen setup for agent work + code reading + Python debugging.
+// Layout: files/git/outline on the LEFT, agent on the RIGHT, terminal + debugger at the BOTTOM.
+// Previous settings: settings.backup-2026-12-08.json
+// Zen keys (see keymap.json): cmd-k z = hide/show all panels, cmd-k shift-z = centered layout.
+{
+  "base_keymap": "VSCode",
+
+  // ── Look ──────────────────────────────────────────────
+  // Custom themes in themes/ (generators in theme-src/):
+  //   Sakura Night  - dark twilight glass, blossom pink        (themes/sakura.json)
+  //   Manga Paper   - light, ink on paper, red SFX accents     (themes/sakura.json)
+  //   Glacier Glass / Glacier Solid - icy blue glass           (themes/glacier.json)
+  // Set "mode": "system" to get Manga Paper by day and Sakura Night by night.
+  "auto_install_extensions": {
+    "catppuccin-icons": true,
+    "rainbow-csv": true
+  },
+  "theme": {
+    "mode": "dark",
+    "light": "Manga Paper",
+    "dark": "Sakura Window"
+  },
+  "icon_theme": {
+    "mode": "dark",
+    "light": "Catppuccin Frappé",
+    "dark": "Catppuccin Frappé"
+  },
+  "ui_font_family": "IBM Plex Sans",
+  "ui_font_size": 13,
+  "buffer_font_family": "Lilex",
+  "buffer_font_size": 12,
+  "buffer_line_height": "standard",
+  "buffer_font_features": { "calt": true },
+  "agent_ui_font_size": 13,
+  "agent_buffer_font_size": 12,
+
+  // ── Layout ────────────────────────────────────────────
+  // Side panels run full height; the bottom dock (terminal/debugger) sits under the editor only.
+  "bottom_dock_layout": "contained",
+  // Zoomed panels (cmd-k m on the agent, terminal, debugger) fill the window edge to edge.
+  "zoomed_padding": false,
+  // Fullscreen stays on the desktop (not a separate Space), so the wallpaper shows through the glass.
+  "fullscreen_mode": "simple",
+  "centered_layout": { "left_padding": 0.15, "right_padding": 0.15 },
+  // Dim the panes you're not typing in.
+  "active_pane_modifiers": { "inactive_opacity": 0.9, "border_size": 1.0 },
+
+  "project_panel": {
+    "dock": "left",
+    "default_width": 230,
+    "git_status": true,
+    "auto_reveal_entries": true,
+    "auto_fold_dirs": true
+  },
+  "outline_panel": { "dock": "left" },
+  "git_panel": { "dock": "left" },
+  "agent": {
+    "dock": "right",
+    "default_width": 460
+  },
+  "terminal": {
+    "dock": "bottom",
+    "font_family": "Lilex",
+    "font_size": 11.5,
+    "line_height": "standard"
+  },
+  "collaboration_panel": { "button": false },
+
+  // ── Less noise ───────────────────────────────────────
+  "title_bar": {
+    "show_branch_name": true,
+    "show_project_items": true,
+    "show_onboarding_banner": false,
+    "show_sign_in": false,
+    "show_user_picture": false
+  },
+  "toolbar": {
+    "breadcrumbs": true,
+    "quick_actions": false,
+    "selections_menu": false,
+    "code_actions": false,
+    "agent_review": true
+  },
+  "tab_bar": {
+    "show_nav_history_buttons": false,
+    "show_tab_bar_buttons": false
+  },
+  "tabs": { "file_icons": true, "git_status": true, "show_close_button": "hover" },
+  "minimap": { "show": "never" },
+  "scrollbar": { "show": "auto" },
+  "gutter": {
+    "line_numbers": true,
+    "folds": false,
+    "runnables": true,
+    "breakpoints": true
+  },
+
+  // ── Editor feel ──────────────────────────────────────
+  "cursor_blink": false,
+  "cursor_shape": "bar",
+  "cursor_animation": { "enabled": true },
+  "current_line_highlight": "all",
+  "rounded_selection": true,
+  "colorize_brackets": true,
+  "hide_mouse": "on_typing_and_action",
+  "vertical_scroll_margin": 5,
+  "indent_guides": { "enabled": true },
+  "git": {
+    "inline_blame": { "enabled": true, "delay_ms": 600 }
+  },
+  "which_key": { "enabled": true },
+
+  // ── Python ───────────────────────────────────────────
+  // Format on save is OFF so editing a file doesn't reformat it all and bloat PR diffs.
+  "languages": {
+    "Python": { "tab_size": 4, "format_on_save": "off" },
+    "Dart": { "tab_size": 2 },
+    "TypeScript": { "tab_size": 2 },
+    "TSX": { "tab_size": 2 }
+  },
+  "lsp": {
+    "basedpyright": {
+      "settings": {
+        "basedpyright.analysis": { "typeCheckingMode": "basic" }
+      }
+    }
+  },
+
+  // ── Agents ───────────────────────────────────────────
+  "agent_servers": {
+    "claude-acp": {
+      "default_config_options": {
+        "effort": "medium"
+      },
+      "type": "registry"
+    }
+  }
+}

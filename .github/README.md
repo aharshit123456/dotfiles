@@ -12,7 +12,7 @@ and apps read their configs from the usual locations. The `dot` command is `git`
 | `.config/zed/settings.json` · `keymap.json` · `tasks.json` | Zed: layout (files left, agent right, terminal/debugger bottom), small fonts, multi-pane keys, debugger keys without F-keys, doc/CSV tasks |
 | `.config/zed/themes/` | **Sakura Night** (glass), **Sakura Window** (see-through, tuned to the wallpaper), **Manga Paper** (light), **Glacier Glass/Solid** |
 | `.config/zed/theme-src/` | Python generators for the themes + an original wallpaper maker |
-| `Library/Application Support/Übersicht/widgets/sakura/` | Übersicht widgets: clock, CPU/mem pills, anime "up next" shelf (AniList), manga shelf, open PRs (gh), wallpaper rotator. Drag to move, double-click to reset |
+| `Library/Application Support/Übersicht/widgets/sakura/` | Übersicht widgets: clock, CPU/mem pills, anime "up next" shelf (AniList), manga shelf, trending AI papers (Hugging Face), open PRs (gh), wallpaper rotator. Drag to move, double-click to reset |
 | `.config/sakura-widgets/` | Data scripts for the widgets, `wall.sh` (switch/rotate wallpaper), `theme-sync.py` (re-tunes widget backdrops + Zed transparency/accent for each wallpaper), `manga.json`, `config.json` |
 | `.local/bin/dot` | the `dot` helper |
 | `Pictures/zed-anime/wallpaper*.png` | original generated wallpapers |

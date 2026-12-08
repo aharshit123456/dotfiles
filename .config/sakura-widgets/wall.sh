@@ -40,6 +40,7 @@ if [ -z "$1" ]; then i=1; for f in $files; do echo "$i. ${f:t}"; i=$((i+1)); don
 
 if [ "$1" = tick ]; then          # rotator: advance only if the last change is older than $2 minutes (default 30)
   mins=${2:-30}; last=$(stat -f %m $STATE 2>/dev/null || echo 0)
+  { echo "$(date +%H:%M:%S) tick (last change $(( ($(date +%s) - last) / 60 )) min ago)"; tail -n 30 $C/tick.log 2>/dev/null; } > $C/tick.tmp; mv $C/tick.tmp $C/tick.log
   (( $(date +%s) - last < mins * 60 )) && exit 0
   set -- next
 fi

@@ -1,24 +1,53 @@
 #!/bin/zsh
-# Switch desktop wallpaper.  wall 3   -> 3rd image in ~/Pictures/zed-anime/wallhaven
+# Switch desktop wallpaper.  wall 3                 -> 3rd image in the pool
 #                            wall ~/path/to/image.png
-#                            wall next / wall random / wall tick [minutes]
-#                            wall      -> list the choices
-D=$HOME/Pictures/zed-anime/wallhaven
-files=("${(@f)$(ls -1 $D | sort)}")
-if [ -z "$1" ]; then i=1; for f in $files; do echo "$i. $f"; i=$((i+1)); done; exit 0; fi
-STATE=$HOME/.cache/sakura-widgets/wall-index
+#                            wall next | random | tick [minutes]
+#                            wall private on|off|status   -> include ~/Pictures/zed-anime/private in the pool
+#                            wall                   -> list the pool
+# Pool = ~/Pictures/zed-anime/wallhaven (+ ~/Pictures/zed-anime/private when private is on).
+SFW=$HOME/Pictures/zed-anime/wallhaven
+PRIV=$HOME/Pictures/zed-anime/private
+C=$HOME/.cache/sakura-widgets
+STATE=$C/wall-index
+FLAG=$C/private-on
+mkdir -p $C
+
+pool() {
+  ls -1d $SFW/*(N.) | sort
+  [ -f $FLAG ] && ls -1d $PRIV/*(N.) | sort
+}
+files=("${(@f)$(pool)}")
+
+set_wall() {
+  osascript -e "tell application \"System Events\" to tell every desktop to set picture to POSIX file \"$1\"" && echo "wallpaper -> ${1:t}"
+  # re-tune widget backdrops + Zed transparency/accent for this image
+  /opt/homebrew/bin/python3 -I $HOME/.config/sakura-widgets/theme-sync.py "$1" >/dev/null 2>&1
+}
+
+if [ "$1" = private ]; then
+  case "$2" in
+    on)  touch $FLAG; echo "private wallpapers: ON (in rotation)";;
+    off) rm -f $FLAG; echo "private wallpapers: OFF"
+         # if a private image is showing right now, swap to a safe one immediately
+         cur=$(/usr/bin/python3 -c "import json;print(json.load(open('$C/wall-theme.json'))['image'])" 2>/dev/null)
+         if [[ "$cur" == $PRIV/* ]]; then echo 0 > $STATE; files=("${(@f)$(pool)}"); set_wall "${files[1]}"; echo 1 > $STATE; fi;;
+    *)   [ -f $FLAG ] && echo "private wallpapers: ON" || echo "private wallpapers: OFF";;
+  esac
+  exit 0
+fi
+
+if [ -z "$1" ]; then i=1; for f in $files; do echo "$i. ${f:t}"; i=$((i+1)); done; exit 0; fi
+
 if [ "$1" = tick ]; then          # rotator: advance only if the last change is older than $2 minutes (default 30)
   mins=${2:-30}; last=$(stat -f %m $STATE 2>/dev/null || echo 0)
   (( $(date +%s) - last < mins * 60 )) && exit 0
   set -- next
 fi
 if [ "$1" = next ]; then          # cycle in order, remembering where we were
-  i=$(( ($(cat $STATE 2>/dev/null || echo 0) % ${#files}) + 1 )); echo $i > $STATE; set -- $i
+  i=$(( ($(cat $STATE 2>/dev/null || echo 0) % ${#files}) + 1 )); set -- $i
 elif [ "$1" = random ]; then
-  i=$(( RANDOM % ${#files} + 1 )); echo $i > $STATE; set -- $i
+  set -- $(( RANDOM % ${#files} + 1 ))
 fi
-if [[ "$1" == <-> ]]; then img="$D/${files[$1]}"; echo $1 > $STATE; else img="${1:a}"; fi
+if [[ "$1" == <-> ]]; then img="${files[$1]}"; echo $1 > $STATE; else img="${1:a}"; fi
 [ -f "$img" ] || { echo "no such image: $img"; exit 1; }
-osascript -e "tell application \"System Events\" to tell every desktop to set picture to POSIX file \"$img\"" && echo "wallpaper -> $img"
-# re-tune widget backdrops + Zed transparency/accent for this image
-/opt/homebrew/bin/python3 -I $HOME/.config/sakura-widgets/theme-sync.py "$img" >/dev/null 2>&1
+set_wall "$img"

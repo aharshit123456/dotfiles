@@ -3,6 +3,8 @@
 #                            wall ~/path/to/image.png
 #                            wall next | random | tick [minutes]
 #                            wall private on|off|status   -> include ~/Pictures/zed-anime/private in the pool
+#                            wall sync              -> re-tune widgets/Zed if the wallpaper changed (rotator runs this)
+#                            wall now               -> print the current wallpaper path
 #                            wall                   -> list the pool
 # Pool = ~/Pictures/zed-anime/wallhaven (+ ~/Pictures/zed-anime/private when private is on).
 SFW=$HOME/Pictures/zed-anime/wallhaven
@@ -18,10 +20,23 @@ pool() {
 }
 files=("${(@f)$(pool)}")
 
+# Native macOS API (NSWorkspace) - the AppleScript "System Events" route silently stops working
+# once "Show on all Spaces" is on.
 set_wall() {
-  osascript -e "tell application \"System Events\" to tell every desktop to set picture to POSIX file \"$1\"" && echo "wallpaper -> ${1:t}"
+  WALL="$1" osascript -l JavaScript -e '
+    ObjC.import("AppKit"); ObjC.import("stdlib");
+    const ws = $.NSWorkspace.sharedWorkspace, url = $.NSURL.fileURLWithPath($.getenv("WALL")), s = $.NSScreen.screens;
+    for (let i = 0; i < s.count; i++) ws.setDesktopImageURLForScreenOptionsError(url, s.objectAtIndex(i), $({}), null);' >/dev/null && echo "wallpaper -> ${1:t}"
   # re-tune widget backdrops + Zed transparency/accent for this image
   /opt/homebrew/bin/python3 -I $HOME/.config/sakura-widgets/theme-sync.py "$1" >/dev/null 2>&1
+}
+
+# What macOS is showing right now (works no matter who changed it: this script, macOS auto-rotate, Settings)
+current_wall() {
+  osascript -l JavaScript -e '
+    ObjC.import("AppKit");
+    const u = $.NSWorkspace.sharedWorkspace.desktopImageURLForScreen($.NSScreen.mainScreen);
+    u.isNil() ? "" : ObjC.unwrap(u.path);' 2>/dev/null
 }
 
 if [ "$1" = private ]; then
@@ -35,6 +50,16 @@ if [ "$1" = private ]; then
   esac
   exit 0
 fi
+
+if [ "$1" = sync ]; then          # re-tune widgets + Zed if the wallpaper changed behind our back
+  cur=$(current_wall); synced=$(/usr/bin/python3 -c "import json;print(json.load(open('$C/wall-theme.json'))['image'])" 2>/dev/null)
+  if [ -n "$cur" ] && [ -f "$cur" ] && [ "$cur" != "$synced" ]; then
+    echo "$(date +%H:%M:%S) sync -> ${cur:t}" >> $C/tick.log
+    /opt/homebrew/bin/python3 -I $HOME/.config/sakura-widgets/theme-sync.py "$cur" >/dev/null 2>&1
+  fi
+  exit 0
+fi
+if [ "$1" = now ]; then current_wall; exit 0; fi
 
 if [ -z "$1" ]; then i=1; for f in $files; do echo "$i. ${f:t}"; i=$((i+1)); done; exit 0; fi
 

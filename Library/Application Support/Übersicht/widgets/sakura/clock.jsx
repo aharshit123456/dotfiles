@@ -41,9 +41,13 @@ export const className = css`
   img { -webkit-user-drag: none; pointer-events: none; }
   .root { position: relative; cursor: grab; }
   /* soft dark halo behind floating text; strength comes from the wallpaper brightness */
-  .halo:before { content: ""; position: absolute; inset: -26px -34px; z-index: -1; border-radius: 48px;
-                 background: rgba(18, 10, 28, var(--scrim)); filter: blur(24px); }
-  text-shadow: 0 1px 12px rgba(18, 10, 28, 0.55);
+  .halo:before { content: ""; position: absolute; inset: -30px -44px; z-index: -1; pointer-events: none;
+                 /* soft backdrop: solid in the middle, feathered to nothing at every edge (no hard box) */
+                 background: rgba(18, 10, 28, var(--scrim));
+                 -webkit-mask-image: linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent),
+                                     linear-gradient(to bottom, transparent, #000 30px, #000 calc(100% - 30px), transparent);
+                 -webkit-mask-composite: source-in; }
+  text-shadow: 0 0 1px rgba(18, 10, 28, 0.9), 0 1px 3px rgba(18, 10, 28, 0.75), 0 1px 12px rgba(18, 10, 28, 0.55);
   .greet { font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--accent); }
   .time { font-size: 88px; font-weight: 100; line-height: 1; margin: 4px 0 6px -4px; font-variant-numeric: tabular-nums;
           text-shadow: 0 0 30px color-mix(in srgb, var(--accent) 45%, transparent); }

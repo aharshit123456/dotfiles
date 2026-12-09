@@ -38,9 +38,13 @@ export const className = css`
   -webkit-user-select: none; user-select: none; cursor: default;
   img { -webkit-user-drag: none; pointer-events: none; }
   .root { position: relative; cursor: grab; display: flex; gap: 12px; align-items: center; width: 320px; }
-  .halo:before { content: ""; position: absolute; inset: -22px -30px; z-index: -1; border-radius: 44px;
-                 background: rgba(18, 10, 28, var(--scrim)); filter: blur(22px); }
-  text-shadow: 0 1px 8px rgba(18, 10, 28, 0.85);
+  .halo:before { content: ""; position: absolute; inset: -30px -44px; z-index: -1; pointer-events: none;
+                 /* soft backdrop: solid in the middle, feathered to nothing at every edge (no hard box) */
+                 background: rgba(18, 10, 28, var(--scrim));
+                 -webkit-mask-image: linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent),
+                                     linear-gradient(to bottom, transparent, #000 30px, #000 calc(100% - 30px), transparent);
+                 -webkit-mask-composite: source-in; }
+  text-shadow: 0 0 1px rgba(18, 10, 28, 0.9), 0 1px 3px rgba(18, 10, 28, 0.75), 0 1px 12px rgba(18, 10, 28, 0.55);
   .art { width: 58px; height: 58px; border-radius: 8px; flex: none; object-fit: cover;
          box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.12); }
   .paused .art { filter: saturate(0.5) brightness(0.75); }

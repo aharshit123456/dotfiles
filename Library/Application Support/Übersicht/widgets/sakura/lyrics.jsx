@@ -36,12 +36,16 @@ export const className = css`
   left: calc(50% - 270px); bottom: 92px; width: 540px; font-family: -apple-system, "Kohinoor Devanagari", sans-serif;
   color: #f3ecff; text-align: center; -webkit-user-select: none; user-select: none; cursor: default;
   .root { position: relative; cursor: grab; }
-  .halo:before { content: ""; position: absolute; inset: -22px -40px; z-index: -1; border-radius: 48px;
-                 background: rgba(18, 10, 28, var(--scrim)); filter: blur(24px); }
-  text-shadow: 0 1px 10px rgba(18, 10, 28, 0.9);
+  .halo:before { content: ""; position: absolute; inset: -30px -44px; z-index: -1; pointer-events: none;
+                 /* soft backdrop: solid in the middle, feathered to nothing at every edge (no hard box) */
+                 background: rgba(18, 10, 28, var(--scrim));
+                 -webkit-mask-image: linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent),
+                                     linear-gradient(to bottom, transparent, #000 30px, #000 calc(100% - 30px), transparent);
+                 -webkit-mask-composite: source-in; }
+  text-shadow: 0 0 1px rgba(18, 10, 28, 0.9), 0 1px 3px rgba(18, 10, 28, 0.75), 0 1px 12px rgba(18, 10, 28, 0.55);
   .prev, .next { font-size: 12.5px; opacity: 0.72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 15px; }
   .cur { font-size: 19px; font-weight: 600; line-height: 1.35; margin: 5px 0; min-height: 23px;
-         color: #fff; text-shadow: 0 0 14px var(--accent), 0 1px 10px rgba(18, 10, 28, 0.9);
+         color: #fff; text-shadow: 0 0 1px rgba(18, 10, 28, 0.9), 0 1px 3px rgba(18, 10, 28, 0.75), 0 0 16px var(--accent);
          animation: rise 0.35s ease-out; }
   .note { color: var(--accent); }
   .approx { position: absolute; right: -14px; top: -6px; font-size: 10px; opacity: 0.4; }

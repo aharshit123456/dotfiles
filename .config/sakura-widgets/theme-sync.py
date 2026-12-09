@@ -22,7 +22,7 @@ ZED_THEME = os.path.join(HOME, ".config/zed/themes/sakura.json")
 REGIONS = {}  # filled in main() from the screen size; keep in sync with the widgets' CSS positions
 TEXT_L = 0.79          # relative luminance of the widgets' text colour (#eadcff)
 SCRIM_L = 0.006        # luminance of the backdrop tint (#120a1c)
-MIN_ALPHA = {"lyrics": 0.15, "spotify": 0.1, "clock": 0.0, "system": 0.12, "manga": 0.0, "anime": 0.0, "work": 0.3, "papers": 0.3}
+MIN_ALPHA = {"lyrics": 0.15, "spotify": 0.1, "clock": 0.0, "system": 0.12, "manga": 0.0, "anime": 0.0, "work": 0.16, "papers": 0.16}
 
 
 def screen_size():
@@ -53,7 +53,8 @@ def needed_alpha(bg_l, max_bg_l):
     """Alpha of a dark tint over bg_l so that the result is <= max_bg_l."""
     if bg_l <= max_bg_l:
         return 0.0
-    return min(0.9, (bg_l - max_bg_l) / (bg_l - SCRIM_L))
+    # text carries its own outline/glow now, so the backdrop only needs to help, never black out the art
+    return min(0.45, 0.6 * (bg_l - max_bg_l) / (bg_l - SCRIM_L))
 
 
 def accent_from(im):

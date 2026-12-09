@@ -74,6 +74,5 @@ Spotify Play/Pause · Spotify Next Track · Search AniList `<title>` · Search M
 | Drag any widget | Move it (remembered) |
 | Double-click a widget | Snap it back to its default spot |
 | Click a paper | Open it on Hugging Face |
-| Click an anime poster | Open it on AniList |
 | Click a PR | Open it on GitHub |
 | ⏮ ⏯ ⏭ on Now Playing | Control Spotify |

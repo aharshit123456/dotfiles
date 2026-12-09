@@ -34,7 +34,7 @@ const stop = (e) => e.stopPropagation();
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 export const className = css`
-  left: calc(50% - 160px); bottom: 206px; font-family: -apple-system, sans-serif; color: #f3ecff;
+  left: calc(50% - 160px); bottom: 190px; font-family: -apple-system, sans-serif; color: #f3ecff;
   -webkit-user-select: none; user-select: none; cursor: default;
   img { -webkit-user-drag: none; pointer-events: none; }
   .root { position: relative; cursor: grab; display: flex; gap: 12px; align-items: center; width: 320px; }

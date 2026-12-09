@@ -29,7 +29,7 @@ const drag = (key, extra = {}) => ({
 });
 
 export const className = css`
-  left: 62px; top: 300px; font-family: -apple-system, sans-serif; color: #f3ecff;
+  left: 62px; top: 388px; font-family: -apple-system, sans-serif; color: #f3ecff;
   -webkit-user-select: none; user-select: none; cursor: default;
   img { -webkit-user-drag: none; pointer-events: none; }
   .root { position: relative; cursor: grab; }

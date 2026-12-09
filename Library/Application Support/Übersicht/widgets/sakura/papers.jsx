@@ -30,7 +30,7 @@ const drag = (key, extra = {}) => ({
 const open = (url) => () => { if (!moved) run(`open '${url}'`); };
 
 export const className = css`
-  right: 40px; top: 52px; font-family: -apple-system, sans-serif; color: #f3ecff;
+  right: 40px; top: 64px; font-family: -apple-system, sans-serif; color: #f3ecff;
   -webkit-user-select: none; user-select: none; cursor: default;
   .root { position: relative; cursor: grab; }
   .card { width: 330px; }

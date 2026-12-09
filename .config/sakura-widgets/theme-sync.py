@@ -87,11 +87,11 @@ def main(path):
     regions = {
         "clock":  (40, 50, 430, 205),
         "system": (45, 200, 330, 250),
-        "manga":  (40, 280, 360, 440),
-        "spotify": (sw // 2 - 200, sh - 300, sw // 2 + 200, sh - 190),
+        "manga":  (40, 365, 360, 520),
+        "spotify": (sw // 2 - 200, sh - 285, sw // 2 + 200, sh - 175),
         "lyrics": (sw // 2 - 300, sh - 200, sw // 2 + 300, sh - 70),
         "anime":  (40, sh - 290, 480, sh - 70),
-        "papers": (sw - 400, 25, sw - 15, 340),
+        "papers": (sw - 400, 38, sw - 15, 352),
         "work":   (sw - 400, sh - 270, sw - 15, sh - 60),
     }
 

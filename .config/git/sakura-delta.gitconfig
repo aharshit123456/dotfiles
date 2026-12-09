@@ -1,0 +1,26 @@
+# Sakura-coloured git diffs via delta (included from ~/.gitconfig: [include] path = ~/.config/git/sakura-delta.gitconfig)
+[core]
+	pager = delta
+[interactive]
+	difffilter = delta --color-only
+[delta]
+	navigate = true
+	side-by-side = true
+	line-numbers = true
+	syntax-theme = Dracula
+	minus-style = "syntax \"#3a1b2a\""
+	minus-emph-style = "syntax \"#6b2340\""
+	plus-style = "syntax \"#16332a\""
+	plus-emph-style = "syntax \"#21573f\""
+	line-numbers-minus-style = "\"#ff6b8b\""
+	line-numbers-plus-style = "\"#8ff0d0\""
+	line-numbers-zero-style = "\"#5a4470\""
+	line-numbers-left-style = "\"#5a4470\""
+	line-numbers-right-style = "\"#5a4470\""
+	file-style = "bold \"#ff8fc7\""
+	file-decoration-style = "\"#ff8fc7\" ul"
+	hunk-header-style = file line-number syntax
+	hunk-header-decoration-style = "\"#c9a7ff\" box"
+	commit-decoration-style = "\"#c9a7ff\" box"
+[merge]
+	conflictstyle = zdiff3

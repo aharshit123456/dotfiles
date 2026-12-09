@@ -76,3 +76,17 @@ Spotify Play/Pause · Spotify Next Track · Search AniList `<title>` · Search M
 | Click a paper | Open it on Hugging Face |
 | Click a PR | Open it on GitHub |
 | ⏮ ⏯ ⏭ on Now Playing | Control Spotify |
+
+## Git diffs (delta)
+`git diff`, `git show`, `git log -p` open side-by-side with syntax colours and line numbers.
+| Keys (in the diff view) | Does |
+|---|---|
+| `n` / `N` | Next / previous file |
+| `q` | Quit |
+| `/text` | Search |
+
+## Mac
+| Action | Does |
+|---|---|
+| Mouse to bottom-right corner | Show desktop (peek at widgets) |
+| Mouse to top-left corner | Mission Control |

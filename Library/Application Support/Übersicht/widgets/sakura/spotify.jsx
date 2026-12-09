@@ -1,0 +1,95 @@
+// 🎧 Spotify now playing: album art, track, artist, progress, ⏮ ⏯ ⏭.
+// Hidden when Spotify isn't running (it never launches Spotify itself).
+import { css, run } from "uebersicht";
+
+const SP = `if application "Spotify" is running then
+  tell application "Spotify"
+    if player state is stopped then return "stopped"
+    return (player state as string) & "\t" & name of current track & "\t" & artist of current track & "\t" & artwork url of current track & "\t" & duration of current track & "\t" & player position & "\t" & spotify url of current track
+  end tell
+else
+  return "off"
+end if`;
+
+export const command = `cat $HOME/.cache/sakura-widgets/wall-theme.json 2>/dev/null || echo '{}'; echo '@@@'; osascript -e '${SP}' 2>/dev/null`;
+export const refreshFrequency = 4000;
+
+// --- shared: wallpaper-aware colours (written by ~/.config/sakura-widgets/theme-sync.py) ---
+const split = (output) => {
+  const s = output || "", i = s.indexOf("@@@");
+  let th = {}; try { th = JSON.parse(s.slice(0, i)); } catch (e) {}
+  return [th, i >= 0 ? s.slice(i + 3).trim() : s];
+};
+const vars = (th, name) => ({ "--accent": th.accent || "#ff8fc7", "--scrim": (th.scrim || {})[name] ?? 0.3 });
+
+// --- shared: drag to move (remembered), double-click to reset ---
+const drag = (key, extra = {}) => ({
+  style: (() => { try { const p = JSON.parse(localStorage.getItem(key)) || { x: 0, y: 0 }; return { ...extra, transform: `translate(${p.x}px, ${p.y}px)` }; } catch (e) { return extra; } })(),
+  onMouseDown: (e) => {
+    if (e.button !== 0) return;
+    const el = e.currentTarget, sx = e.clientX, sy = e.clientY;
+    let start = { x: 0, y: 0 }; try { start = JSON.parse(localStorage.getItem(key)) || start; } catch (_) {}
+    let p = start;
+    const move = (ev) => { p = { x: start.x + ev.clientX - sx, y: start.y + ev.clientY - sy }; el.style.transform = `translate(${p.x}px, ${p.y}px)`; };
+    const up = () => { window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up); localStorage.setItem(key, JSON.stringify(p)); };
+    window.addEventListener("mousemove", move); window.addEventListener("mouseup", up); e.preventDefault();
+  },
+  onDoubleClick: (e) => { localStorage.removeItem(key); e.currentTarget.style.transform = "translate(0px, 0px)"; },
+});
+
+const ctl = (cmd) => (e) => { e.stopPropagation(); run(`osascript -e 'tell application "Spotify" to ${cmd}'`); };
+const stop = (e) => e.stopPropagation();
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+export const className = css`
+  left: 62px; top: 424px; font-family: -apple-system, sans-serif; color: #f3ecff;
+  -webkit-user-select: none; user-select: none; cursor: default;
+  img { -webkit-user-drag: none; pointer-events: none; }
+  .root { position: relative; cursor: grab; display: flex; gap: 12px; align-items: center; width: 300px; }
+  .halo:before { content: ""; position: absolute; inset: -22px -30px; z-index: -1; border-radius: 44px;
+                 background: rgba(18, 10, 28, var(--scrim)); filter: blur(22px); }
+  text-shadow: 0 1px 8px rgba(18, 10, 28, 0.85);
+  .art { width: 58px; height: 58px; border-radius: 8px; flex: none; object-fit: cover;
+         box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.12); }
+  .paused .art { filter: saturate(0.5) brightness(0.75); }
+  .info { min-width: 0; flex: 1; }
+  .head { font-size: 9.5px; letter-spacing: 0.22em; text-transform: uppercase; margin-bottom: 3px; }
+  .head b { color: var(--accent); font-weight: 700; letter-spacing: 0.1em; }
+  .t { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .a { font-size: 10.5px; opacity: 0.75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .bar { flex: 1; height: 2px; border-radius: 2px; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
+  .fill { height: 100%; background: var(--accent); box-shadow: 0 0 8px var(--accent); transition: width 4s linear; }
+  .time { font-size: 9.5px; opacity: 0.65; font-variant-numeric: tabular-nums; }
+  .btns { display: flex; gap: 2px; }
+  .btns span { cursor: pointer; font-size: 11px; padding: 1px 4px; border-radius: 4px; opacity: 0.8; }
+  .btns span:hover { opacity: 1; color: var(--accent); background: rgba(255, 255, 255, 0.08); }
+`;
+
+export const render = ({ output }) => {
+  const [th, out] = split(output);
+  const f = (out || "").split("\t");
+  if (f.length < 7) return null;                                   // Spotify closed / stopped
+  const [state, title, artist, art, durMs, pos] = f;
+  const dur = Number(durMs) / 1000, p = Number(pos) || 0;
+  const playing = state === "playing";
+  return (
+    <div className={`root halo ${playing ? "" : "paused"}`} {...drag("sakura-pos2-spotify", vars(th, "spotify"))}>
+      {art ? <img className="art" src={art} /> : null}
+      <div className="info">
+        <div className="head"><b>{playing ? "now playing" : "paused"}</b></div>
+        <div className="t">{title}</div>
+        <div className="a">{artist}</div>
+        <div className="row">
+          <span className="time">{mmss(p)}</span>
+          <div className="bar"><div className="fill" style={{ width: `${dur ? Math.min(100, (100 * p) / dur) : 0}%` }} /></div>
+          <span className="btns" onMouseDown={stop}>
+            <span onClick={ctl("previous track")}>⏮</span>
+            <span onClick={ctl("playpause")}>{playing ? "⏸" : "▶"}</span>
+            <span onClick={ctl("next track")}>⏭</span>
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+};

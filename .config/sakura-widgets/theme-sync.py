@@ -7,7 +7,8 @@ Run by wall.sh after every wallpaper change:  python3 theme-sync.py /path/to/wal
 3. Behind Zed (whole screen, no blur): -> Sakura Window opacity so code stays readable.
 4. Picks a vivid accent from the wallpaper, lifted to a light pastel so it reads on dark glass.
 Writes ~/.cache/sakura-widgets/wall-theme.json, regenerates ~/.config/zed/themes/sakura.json
-(Zed hot-reloads it) and asks Übersicht to refresh.
+(Zed hot-reloads it), asks Übersicht to refresh, sets the Starship prompt accent and
+re-colours SketchyBar.
 """
 import colorsys, json, os, subprocess, sys
 import numpy as np
@@ -22,7 +23,7 @@ ZED_THEME = os.path.join(HOME, ".config/zed/themes/sakura.json")
 REGIONS = {}  # filled in main() from the screen size; keep in sync with the widgets' CSS positions
 TEXT_L = 0.79          # relative luminance of the widgets' text colour (#eadcff)
 SCRIM_L = 0.006        # luminance of the backdrop tint (#120a1c)
-MIN_ALPHA = {"clock": 0.0, "system": 0.12, "manga": 0.0, "anime": 0.0, "work": 0.22, "papers": 0.22}
+MIN_ALPHA = {"spotify": 0.1, "clock": 0.0, "system": 0.12, "manga": 0.0, "anime": 0.0, "work": 0.22, "papers": 0.22}
 
 
 def screen_size():
@@ -88,6 +89,7 @@ def main(path):
         "clock":  (40, 50, 430, 205),
         "system": (45, 200, 330, 250),
         "manga":  (40, 255, 360, 410),
+        "spotify": (40, 400, 400, 510),
         "anime":  (40, sh - 290, 480, sh - 70),
         "papers": (sw - 480, 40, sw - 120, 330),
         "work":   (sw - 480, sh - 270, sw - 120, sh - 70),
@@ -116,6 +118,19 @@ def main(path):
     subprocess.run([sys.executable, "-I", ZED_GEN, ZED_THEME, "--window-opacity", str(zed_opacity), "--accent", accent],
                    capture_output=True, timeout=30)
     subprocess.run(["osascript", "-e", 'tell application id "tracesOf.Uebersicht" to refresh'], capture_output=True, timeout=10)
+
+    # Starship prompt accent (read fresh on every prompt)
+    star = os.path.join(HOME, ".config/starship.toml")
+    if os.path.exists(star):
+        import re
+        s = open(star).read()
+        s2 = re.sub(r'(?m)^accent = "#[0-9a-fA-F]{6}"', f'accent = "{accent}"', s, count=1)
+        if s2 != s:
+            open(star, "w").write(s2)
+    # SketchyBar menu bar: re-colour (no-op if it isn't running)
+    bar = os.path.join(HOME, ".local/bin/sketchybar")
+    if os.path.exists(bar):
+        subprocess.run([bar, "--trigger", "wall_changed"], capture_output=True, timeout=5)
 
 
 if __name__ == "__main__":

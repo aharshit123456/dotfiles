@@ -1,0 +1,74 @@
+"$schema" = 'https://starship.rs/config-schema.json'
+# Sakura prompt: one dense line.  folder  branch +status  python/env  slow-command time  ❯
+# The "accent" colour is rewritten by ~/.config/sakura-widgets/theme-sync.py to match the wallpaper.
+
+add_newline = false
+command_timeout = 800
+palette = "sakura"
+format = "$directory$git_branch$git_state$git_status$python$conda$nodejs$cmd_duration$character"
+
+[palettes.sakura]
+accent = "#9ac1ea"
+petal = "#ffc2e2"
+lilac = "#c9a7ff"
+mint = "#8ff0d0"
+dim = "#8a72a6"
+warn = "#ffcf8a"
+err = "#ff6b8b"
+
+[directory]
+style = "bold accent"
+read_only = " 󰌾"
+read_only_style = "err"
+truncation_length = 3
+truncate_to_repo = true
+truncation_symbol = "…/"
+format = "[$path]($style)[$read_only]($read_only_style) "
+
+[git_branch]
+symbol = " "
+style = "lilac"
+format = "[$symbol$branch(:$remote_branch)]($style) "
+
+[git_state]
+style = "warn"
+format = '[\($state( $progress_current/$progress_total)\)]($style) '
+
+[git_status]
+style = "warn"
+format = '([$all_status$ahead_behind]($style) )'
+ahead = "⇡${count}"
+behind = "⇣${count}"
+diverged = "⇕⇡${ahead_count}⇣${behind_count}"
+modified = "!${count}"
+staged = "+${count}"
+untracked = "?${count}"
+deleted = "✘${count}"
+
+[python]
+symbol = " "
+style = "mint"
+format = '[${symbol}(${version} )(\($virtualenv\) )]($style)'
+version_format = "${major}.${minor}"
+
+[conda]
+symbol = "🅒 "
+style = "mint"
+ignore_base = true
+format = "[$symbol$environment]($style) "
+
+[nodejs]
+symbol = " "
+style = "dim"
+format = "[$symbol($version )]($style)"
+version_format = "${major}"
+
+[cmd_duration]
+min_time = 2000
+style = "dim"
+format = "[ $duration]($style) "
+
+[character]
+success_symbol = "[❯](bold accent)"
+error_symbol = "[❯](bold err)"
+vimcmd_symbol = "[❮](bold mint)"

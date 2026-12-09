@@ -1,29 +1,24 @@
 """Synced lyrics for whatever Spotify is playing, for the Übersicht 'lyrics' widget.
 
-Prints JSON: {"state", "id", "pos", "lines": [[seconds, text], ...], "approx"}  or {} when nothing is playing.
+Prints the lyrics for the track in ~/.cache/sakura-widgets/spotify-now.txt (kept fresh by the
+spotify-listen helper): {"id", "lines": [[seconds, text], ...], "approx"}  or {} when nothing is playing.
+Only runs on a cache miss; lyrics.sh serves cached songs without starting Python.
 Synced (timestamped) lyrics when LRCLIB has them; otherwise plain lyrics spread over the song ("approx").
 Lyrics come from LRCLIB (lrclib.net, free/open, no key); only the track title, artist, album and
 length are sent. Each song is cached in ~/.cache/sakura-widgets/lyrics/ so it's fetched once.
-Never launches Spotify.
 """
-import json, os, re, subprocess, time, urllib.parse, urllib.request
+import json, os, re, time, urllib.parse, urllib.request
 
 CACHE = os.path.expanduser("~/.cache/sakura-widgets/lyrics")
 UA = {"User-Agent": "sakura-desktop-widget (personal)"}
-SP = '''if application "Spotify" is running then
-  tell application "Spotify"
-    if player state is stopped then return ""
-    return (player state as string) & tab & id of current track & tab & name of current track & tab & artist of current track & tab & album of current track & tab & duration of current track & tab & player position
-  end tell
-end if'''
+NOW = os.path.expanduser("~/.cache/sakura-widgets/spotify-now.txt")   # written by spotify-listen
 
 
 def spotify():
-    out = subprocess.run(["osascript", "-e", SP], capture_output=True, text=True, timeout=5).stdout.rstrip("\n")
-    f = out.split("\t")
-    if len(f) < 7:
+    f = open(NOW).read().rstrip("\n").split("\t")
+    if len(f) < 9:
         return None
-    state, tid, name, artist, album, dur, pos = f[:7]
+    ms, state, tid, name, artist, album, art, dur, pos = f[:9]
     return {"state": state, "id": tid, "name": name, "artist": artist, "album": album,
             "dur": float(dur) / 1000, "pos": float(pos.replace(",", "."))}
 
@@ -106,8 +101,7 @@ def main():
             entry = {"lines": lines, "instrumental": instrumental, "approx": approx, "at": time.time()}
             json.dump(entry, open(path, "w"), ensure_ascii=False)
         entry = entry or {"lines": lines, "instrumental": instrumental, "approx": approx}
-    print(json.dumps({"state": t["state"], "id": t["id"], "pos": t["pos"], "dur": t["dur"],
-                      "lines": entry["lines"], "instrumental": entry.get("instrumental", False),
+    print(json.dumps({"id": t["id"], "lines": entry["lines"], "instrumental": entry.get("instrumental", False),
                       "approx": entry.get("approx", False)}, ensure_ascii=False))
 
 

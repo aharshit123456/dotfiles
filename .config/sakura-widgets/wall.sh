@@ -44,6 +44,9 @@ if [ "$1" = private ]; then
 fi
 
 if [ "$1" = sync ]; then          # re-tune widgets + Zed if the wallpaper changed behind our back
+  # the rotator calls this every minute; only actually look every 5 minutes (it costs ~0.5 s of CPU)
+  [ "$2" != now ] && [ -n "$(find $C/sync-stamp -mmin -5 2>/dev/null)" ] && exit 0
+  touch $C/sync-stamp
   cur=$(current_wall); synced=$(/usr/bin/python3 -c "import json;print(json.load(open('$C/wall-theme.json'))['image'])" 2>/dev/null)
   if [ -n "$cur" ] && [ -f "$cur" ] && [ "$cur" != "$synced" ]; then
     echo "$(date +%H:%M:%S) sync -> ${cur:t}" >> $C/tick.log

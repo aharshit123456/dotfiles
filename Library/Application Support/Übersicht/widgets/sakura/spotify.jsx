@@ -1,18 +1,10 @@
 // 🎧 Spotify now playing: album art, track, artist, progress, ⏮ ⏯ ⏭.
 // Hidden when Spotify isn't running (it never launches Spotify itself).
-import { css, run } from "uebersicht";
+import { css, run, React } from "uebersicht";
 
-const SP = `if application "Spotify" is running then
-  tell application "Spotify"
-    if player state is stopped then return "stopped"
-    return (player state as string) & "\t" & name of current track & "\t" & artist of current track & "\t" & artwork url of current track & "\t" & duration of current track & "\t" & player position & "\t" & spotify url of current track
-  end tell
-else
-  return "off"
-end if`;
-
-export const command = `cat $HOME/.cache/sakura-widgets/wall-theme.json 2>/dev/null || echo '{}'; echo '@@@'; osascript -e '${SP}' 2>/dev/null`;
-export const refreshFrequency = 4000;
+// Reads ~/.cache/sakura-widgets/spotify-now.txt, kept fresh by the spotify-listen helper (no polling of Spotify here).
+export const command = "cat $HOME/.cache/sakura-widgets/wall-theme.json 2>/dev/null || echo '{}'; echo '@@@'; cat $HOME/.cache/sakura-widgets/spotify-now.txt 2>/dev/null";
+export const refreshFrequency = 2000;
 
 // --- shared: wallpaper-aware colours (written by ~/.config/sakura-widgets/theme-sync.py) ---
 const split = (output) => {
@@ -59,20 +51,21 @@ export const className = css`
   .a { font-size: 10.5px; opacity: 0.75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
   .row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
   .bar { flex: 1; height: 2px; border-radius: 2px; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
-  .fill { height: 100%; background: var(--accent); box-shadow: 0 0 8px var(--accent); transition: width 4s linear; }
+  .fill { height: 100%; background: var(--accent); box-shadow: 0 0 8px var(--accent); transition: width 1s linear; }
   .time { font-size: 9.5px; opacity: 0.65; font-variant-numeric: tabular-nums; }
   .btns { display: flex; gap: 2px; }
   .btns span { cursor: pointer; font-size: 11px; padding: 1px 4px; border-radius: 4px; opacity: 0.8; }
   .btns span:hover { opacity: 1; color: var(--accent); background: rgba(255, 255, 255, 0.08); }
 `;
 
-export const render = ({ output }) => {
-  const [th, out] = split(output);
-  const f = (out || "").split("\t");
-  if (f.length < 7) return null;                                   // Spotify closed / stopped
-  const [state, title, artist, art, durMs, pos] = f;
-  const dur = Number(durMs) / 1000, p = Number(pos) || 0;
+// ticks once a second so the progress bar/time move between refreshes
+const Player = ({ th, f }) => {
+  const [, tick] = React.useState(0);
+  React.useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 1000); return () => clearInterval(t); }, []);
+  const [at, state, , title, artist, , art, durMs, pos] = f;
   const playing = state === "playing";
+  const dur = Number(durMs) / 1000;
+  const p = Math.min(dur || 1e9, Number(pos.replace(",", ".")) + (playing ? Math.max(0, Date.now() - Number(at)) / 1000 : 0));
   return (
     <div className={`root halo ${playing ? "" : "paused"}`} {...drag("sakura-pos2-spotify", vars(th, "spotify"))}>
       {art ? <img className="art" src={art} /> : null}
@@ -92,4 +85,11 @@ export const render = ({ output }) => {
       </div>
     </div>
   );
+};
+
+export const render = ({ output }) => {
+  const [th, out] = split(output);
+  const f = (out || "").split("\t");
+  if (f.length < 9) return null;                                   // Spotify closed / stopped
+  return <Player th={th} f={f} />;
 };

@@ -3,8 +3,9 @@
 // Hidden when Spotify is paused/closed or the song has no synced lyrics.
 import { css, React } from "uebersicht";
 
-export const command = "cat $HOME/.cache/sakura-widgets/wall-theme.json 2>/dev/null || echo '{}'; echo '@@@'; /opt/homebrew/bin/python3 -I $HOME/.config/sakura-widgets/lyrics.py 2>/dev/null || echo '{}'";
-export const refreshFrequency = 3000;
+// Track + position come from ~/.cache/sakura-widgets/spotify-now.txt (spotify-listen helper); lyrics from lyrics.sh (cache).
+export const command = "cat $HOME/.cache/sakura-widgets/wall-theme.json 2>/dev/null || echo '{}'; echo '@@@'; cat $HOME/.cache/sakura-widgets/spotify-now.txt 2>/dev/null; echo '@@@'; $HOME/.config/sakura-widgets/lyrics.sh 2>/dev/null || echo '{}'";
+export const refreshFrequency = 2000;
 
 // --- shared: wallpaper-aware colours (written by ~/.config/sakura-widgets/theme-sync.py) ---
 const split = (output) => {
@@ -48,13 +49,12 @@ export const className = css`
 `;
 
 const Lyrics = ({ data, th }) => {
-  const anchor = React.useRef({ pos: 0, at: 0, id: "" });
-  if (data.pos !== anchor.current.pos || data.id !== anchor.current.id) anchor.current = { pos: data.pos, at: Date.now(), id: data.id };
   const [, tick] = React.useState(0);
   React.useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 250); return () => clearInterval(t); }, []);
 
   const lines = data.lines;
-  const now = anchor.current.pos + (data.state === "playing" ? (Date.now() - anchor.current.at) / 1000 : 0) + LEAD;
+  // position was sampled at data.at (epoch ms); extrapolate from there
+  const now = data.pos + (data.state === "playing" ? Math.max(0, Date.now() - data.at) / 1000 : 0) + LEAD;
   let i = -1;
   for (let k = 0; k < lines.length; k++) { if (lines[k][0] <= now) i = k; else break; }
   const text = (k) => (k >= 0 && k < lines.length ? lines[k][1] : "");
@@ -70,9 +70,13 @@ const Lyrics = ({ data, th }) => {
 };
 
 export const render = ({ output }) => {
-  const [th, out] = split(output);
-  let data = {};
-  try { data = JSON.parse(out); } catch (e) {}
-  if (data.state !== "playing" || !data.lines || !data.lines.length) return null;
+  const [th, rest] = split(output);
+  const k = rest.indexOf("@@@");
+  const f = rest.slice(0, k).trim().split("\t");
+  if (k < 0 || f.length < 9 || f[1] !== "playing") return null;
+  let ly = {};
+  try { ly = JSON.parse(rest.slice(k + 3)); } catch (e) {}
+  if (!ly.lines || !ly.lines.length) return null;
+  const data = { at: Number(f[0]), state: f[1], id: f[2], pos: Number(f[8].replace(",", ".")), lines: ly.lines, approx: ly.approx };
   return <Lyrics data={data} th={th} />;
 };

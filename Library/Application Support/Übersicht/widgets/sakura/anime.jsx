@@ -67,7 +67,7 @@ export const render = ({ output }) => {
   try { d = JSON.parse(out); } catch (e) {}
   if (!d || !d.items || !d.items.length) return null;
   return (
-    <div className="root halo" {...drag("sakura-pos2-anime", vars(th, "anime"))}>
+    <div className="root halo" {...drag("sakura-pos3-anime", vars(th, "anime"))}>
       <div className="head"><b>up next</b>{d.mode === "user" ? `@${d.user}` : "popular this season"}{d.stale ? " · offline" : ""}</div>
       <div className="shelf">
         {d.items.slice(0, 5).map((i) => {

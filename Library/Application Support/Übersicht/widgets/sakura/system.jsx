@@ -55,7 +55,7 @@ export const render = ({ output }) => {
   try { s = JSON.parse(out); } catch (e) {}
   if (!s) return null;
   return (
-    <div className="root pills" {...drag("sakura-pos2-system", vars(th, "system"))}>
+    <div className="root pills" {...drag("sakura-pos3-system", vars(th, "system"))}>
       <Pill label="cpu" v={s.cpu} />
       <Pill label="mem" v={s.mem} />
     </div>

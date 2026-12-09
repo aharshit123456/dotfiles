@@ -33,14 +33,14 @@ const drag = (key, extra = {}) => ({
 const LEAD = 0.25;   // show a line a touch early so it lands with the singer
 
 export const className = css`
-  left: calc(50% - 235px); bottom: 104px; width: 470px; font-family: -apple-system, "Kohinoor Devanagari", sans-serif;
+  left: calc(50% - 270px); bottom: 92px; width: 540px; font-family: -apple-system, "Kohinoor Devanagari", sans-serif;
   color: #f3ecff; text-align: center; -webkit-user-select: none; user-select: none; cursor: default;
   .root { position: relative; cursor: grab; }
   .halo:before { content: ""; position: absolute; inset: -22px -40px; z-index: -1; border-radius: 48px;
                  background: rgba(18, 10, 28, var(--scrim)); filter: blur(24px); }
   text-shadow: 0 1px 10px rgba(18, 10, 28, 0.9);
-  .prev, .next { font-size: 11.5px; opacity: 0.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 15px; }
-  .cur { font-size: 17px; font-weight: 600; line-height: 1.35; margin: 5px 0; min-height: 23px;
+  .prev, .next { font-size: 12.5px; opacity: 0.72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 15px; }
+  .cur { font-size: 19px; font-weight: 600; line-height: 1.35; margin: 5px 0; min-height: 23px;
          color: #fff; text-shadow: 0 0 14px var(--accent), 0 1px 10px rgba(18, 10, 28, 0.9);
          animation: rise 0.35s ease-out; }
   .note { color: var(--accent); }
@@ -60,7 +60,7 @@ const Lyrics = ({ data, th }) => {
   const text = (k) => (k >= 0 && k < lines.length ? lines[k][1] : "");
   const cur = text(i);
   return (
-    <div className="root halo" {...drag("sakura-pos2-lyrics", vars(th, "lyrics"))}>
+    <div className="root halo" {...drag("sakura-pos3-lyrics", vars(th, "lyrics"))}>
       <div className="prev">{text(i - 1)}</div>
       <div className="cur" key={i}>{cur || <span className="note">♪</span>}</div>
       <div className="next">{text(i + 1)}</div>

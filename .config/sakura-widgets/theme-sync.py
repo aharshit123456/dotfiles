@@ -22,7 +22,7 @@ ZED_THEME = os.path.join(HOME, ".config/zed/themes/sakura.json")
 REGIONS = {}  # filled in main() from the screen size; keep in sync with the widgets' CSS positions
 TEXT_L = 0.79          # relative luminance of the widgets' text colour (#eadcff)
 SCRIM_L = 0.006        # luminance of the backdrop tint (#120a1c)
-MIN_ALPHA = {"lyrics": 0.15, "spotify": 0.1, "clock": 0.0, "system": 0.12, "manga": 0.0, "anime": 0.0, "work": 0.22, "papers": 0.22}
+MIN_ALPHA = {"lyrics": 0.15, "spotify": 0.1, "clock": 0.0, "system": 0.12, "manga": 0.0, "anime": 0.0, "work": 0.3, "papers": 0.3}
 
 
 def screen_size():
@@ -87,12 +87,12 @@ def main(path):
     regions = {
         "clock":  (40, 50, 430, 205),
         "system": (45, 200, 330, 250),
-        "manga":  (40, 255, 360, 410),
-        "spotify": (40, 400, 400, 510),
-        "lyrics": (sw // 2 - 280, sh - 230, sw // 2 + 280, sh - 80),
+        "manga":  (40, 280, 360, 440),
+        "spotify": (sw // 2 - 200, sh - 300, sw // 2 + 200, sh - 190),
+        "lyrics": (sw // 2 - 300, sh - 200, sw // 2 + 300, sh - 70),
         "anime":  (40, sh - 290, 480, sh - 70),
-        "papers": (sw - 480, 40, sw - 120, 330),
-        "work":   (sw - 480, sh - 270, sw - 120, sh - 70),
+        "papers": (sw - 400, 25, sw - 15, 340),
+        "work":   (sw - 400, sh - 270, sw - 15, sh - 60),
     }
 
     # 4.5:1 for the widget text colour -> background luminance must stay below this

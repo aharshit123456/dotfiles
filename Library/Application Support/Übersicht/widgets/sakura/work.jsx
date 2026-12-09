@@ -30,16 +30,15 @@ const drag = (key, extra = {}) => ({
 const CI = { SUCCESS: "#8ff0d0", FAILURE: "#ff6b8b", ERROR: "#ff6b8b", PENDING: "#ffe58a", EXPECTED: "#ffe58a" };
 
 export const className = css`
-  right: 140px; bottom: 84px; font-family: -apple-system, sans-serif; color: #f3ecff;
+  right: 40px; bottom: 84px; font-family: -apple-system, sans-serif; color: #f3ecff;
   -webkit-user-select: none; user-select: none; cursor: default;
   img { -webkit-user-drag: none; pointer-events: none; }
   .root { position: relative; cursor: grab; }
   /* soft dark halo behind floating text; strength comes from the wallpaper brightness */
   .halo:before { content: ""; position: absolute; inset: -26px -34px; z-index: -1; border-radius: 48px;
                  background: rgba(18, 10, 28, var(--scrim)); filter: blur(24px); }
-  .card { width: 318px; padding: 11px 14px 8px; border-radius: 14px;
-          background: rgba(18, 10, 28, var(--scrim)); -webkit-backdrop-filter: blur(18px) saturate(140%);
-          box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07); }
+  .card { width: 330px; }
+  text-shadow: 0 1px 8px rgba(18, 10, 28, 0.85);
   .head { display: flex; justify-content: space-between; font-size: 10px; letter-spacing: 0.22em; opacity: 0.9;
           text-transform: uppercase; margin-bottom: 6px; }
   .head b { color: var(--accent); font-weight: 700; letter-spacing: 0.1em; }
@@ -59,7 +58,7 @@ export const render = ({ output }) => {
   try { s = JSON.parse(out).data.search; } catch (e) {}
   if (!s) return null;
   return (
-    <div className="root card" {...drag("sakura-pos2-work", vars(th, "work"))}>
+    <div className="root card halo" {...drag("sakura-pos3-work", vars(th, "work"))}>
       <div className="head"><b>open prs</b><span>{s.issueCount}</span></div>
       {s.nodes.slice(0, 6).map((p) => {
         const col = CI[p.commits.nodes[0]?.commit.statusCheckRollup?.state] || "#8a72a6";

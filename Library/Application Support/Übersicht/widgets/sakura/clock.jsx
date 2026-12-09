@@ -58,7 +58,7 @@ export const render = ({ output }) => {
   const hh = String(d.getHours()).padStart(2, "0"), mm = String(d.getMinutes()).padStart(2, "0");
   const date = d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
   return (
-    <div className="root halo" {...drag("sakura-pos2-clock", vars(th, "clock"))}>
+    <div className="root halo" {...drag("sakura-pos3-clock", vars(th, "clock"))}>
       <div className="greet">{greet(d.getHours())}</div>
       <div className="time">{hh}<span>:</span>{mm}</div>
       <div className="date">{date}<em>{moon(d)}</em></div>

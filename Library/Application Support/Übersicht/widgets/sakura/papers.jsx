@@ -30,12 +30,14 @@ const drag = (key, extra = {}) => ({
 const open = (url) => () => { if (!moved) run(`open '${url}'`); };
 
 export const className = css`
-  right: 140px; top: 56px; font-family: -apple-system, sans-serif; color: #f3ecff;
+  right: 40px; top: 52px; font-family: -apple-system, sans-serif; color: #f3ecff;
   -webkit-user-select: none; user-select: none; cursor: default;
   .root { position: relative; cursor: grab; }
-  .card { width: 318px; padding: 11px 14px 6px; border-radius: 14px;
-          background: rgba(18, 10, 28, var(--scrim)); -webkit-backdrop-filter: blur(18px) saturate(140%);
-          box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07); }
+  .card { width: 330px; }
+  .halo:before { content: ""; position: absolute; inset: -26px -34px; z-index: -1; border-radius: 48px;
+                 background: rgba(18, 10, 28, var(--scrim)); filter: blur(24px); }
+  text-shadow: 0 1px 8px rgba(18, 10, 28, 0.85);
+
   .head { display: flex; justify-content: space-between; font-size: 10px; letter-spacing: 0.22em; opacity: 0.9;
           text-transform: uppercase; margin-bottom: 4px; }
   .head b { color: var(--accent); font-weight: 700; letter-spacing: 0.1em; }
@@ -55,7 +57,7 @@ export const render = ({ output }) => {
   try { d = JSON.parse(out); } catch (e) {}
   if (!d || !d.items || !d.items.length) return null;
   return (
-    <div className="root card" {...drag("sakura-pos2-papers", vars(th, "papers"))}>
+    <div className="root card halo" {...drag("sakura-pos3-papers", vars(th, "papers"))}>
       <div className="head"><b>trending papers</b><span>{d.stale ? "offline" : "hugging face"}</span></div>
       {d.items.map((p) => (
         <div className="paper" key={p.id} onClick={open(p.url)}>

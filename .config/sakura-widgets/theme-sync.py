@@ -7,8 +7,7 @@ Run by wall.sh after every wallpaper change:  python3 theme-sync.py /path/to/wal
 3. Behind Zed (whole screen, no blur): -> Sakura Window opacity so code stays readable.
 4. Picks a vivid accent from the wallpaper, lifted to a light pastel so it reads on dark glass.
 Writes ~/.cache/sakura-widgets/wall-theme.json, regenerates ~/.config/zed/themes/sakura.json
-(Zed hot-reloads it), asks Übersicht to refresh, sets the Starship prompt accent and
-re-colours SketchyBar.
+(Zed hot-reloads it), asks Übersicht to refresh, and sets the Starship prompt accent.
 """
 import colorsys, json, os, subprocess, sys
 import numpy as np
@@ -127,10 +126,6 @@ def main(path):
         s2 = re.sub(r'(?m)^accent = "#[0-9a-fA-F]{6}"', f'accent = "{accent}"', s, count=1)
         if s2 != s:
             open(star, "w").write(s2)
-    # SketchyBar menu bar: re-colour (no-op if it isn't running)
-    bar = os.path.join(HOME, ".local/bin/sketchybar")
-    if os.path.exists(bar):
-        subprocess.run([bar, "--trigger", "wall_changed"], capture_output=True, timeout=5)
 
 
 if __name__ == "__main__":

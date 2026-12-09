@@ -40,7 +40,7 @@ sketchybar --add item clock right \
                          click_script="osascript -e 'tell application \"Spotify\" to playpause'" drawing=off updates=on \
            --subscribe spotify spotify_change \
            --add item anime right \
-           --set anime icon=󰟴 label.max_chars=30 update_freq=60 script="$P/anime.sh" label.font="$FONT:Medium:11.0" \
+           --set anime icon=󰟴 update_freq=60 script="$P/anime.sh" label.font="$FONT:Medium:11.0" \
                        click_script="$P/anime.sh open"
 
 # hidden item that re-colours everything when the wallpaper changes

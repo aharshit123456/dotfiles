@@ -12,7 +12,10 @@ if up:
     i = up[0]; s = int(i["airingAt"] - now)
     d, h, m = s // 86400, s % 86400 // 3600, s % 3600 // 60
     eta = f"{d}d {h}h" if d else f"{h}h {m}m" if h else f"{m}m"
-    print(f'{i["url"]}\t{i["title"]} · ep {i["ep"]} in {eta}')
+    import re
+    title = re.sub(r"\s*Season\s+(\d+)", r" S\1", i["title"])            # "Season 2" -> "S2"
+    title = title if len(title) <= 26 else title[:25].rstrip() + "…"
+    print(f'{i["url"]}\t{eta} · {title} ep {i["ep"]}')
 PY
 )
 url=${res%%$'\t'*}; label=${res#*$'\t'}

@@ -20,24 +20,16 @@ pool() {
 }
 files=("${(@f)$(pool)}")
 
-# Native macOS API (NSWorkspace) - the AppleScript "System Events" route silently stops working
-# once "Show on all Spaces" is on.
+# Writes the wallpaper into every Space + display (macOS APIs only change the caller's own Space,
+# e.g. a full-screen terminal), then reloads WallpaperAgent. See wall-set.py.
 set_wall() {
-  WALL="$1" osascript -l JavaScript -e '
-    ObjC.import("AppKit"); ObjC.import("stdlib");
-    const ws = $.NSWorkspace.sharedWorkspace, url = $.NSURL.fileURLWithPath($.getenv("WALL")), s = $.NSScreen.screens;
-    for (let i = 0; i < s.count; i++) ws.setDesktopImageURLForScreenOptionsError(url, s.objectAtIndex(i), $({}), null);' >/dev/null && echo "wallpaper -> ${1:t}"
+  /usr/bin/python3 -I $HOME/.config/sakura-widgets/wall-set.py set "$1" >/dev/null && echo "wallpaper -> ${1:t}"
   # re-tune widget backdrops + Zed transparency/accent for this image
   /opt/homebrew/bin/python3 -I $HOME/.config/sakura-widgets/theme-sync.py "$1" >/dev/null 2>&1
 }
 
-# What macOS is showing right now (works no matter who changed it: this script, macOS auto-rotate, Settings)
-current_wall() {
-  osascript -l JavaScript -e '
-    ObjC.import("AppKit");
-    const u = $.NSWorkspace.sharedWorkspace.desktopImageURLForScreen($.NSScreen.mainScreen);
-    u.isNil() ? "" : ObjC.unwrap(u.path);' 2>/dev/null
-}
+# What the normal desktop Space is showing (whoever changed it: this script, macOS auto-rotate, Settings)
+current_wall() { /usr/bin/python3 -I $HOME/.config/sakura-widgets/wall-set.py get 2>/dev/null; }
 
 if [ "$1" = private ]; then
   case "$2" in

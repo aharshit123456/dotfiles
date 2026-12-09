@@ -62,10 +62,11 @@ Open this any time: `keys` in a terminal, or Raycast → "Sakura Shortcuts".
 | `wall next` / `wall random` / `wall 3` | Change now |
 | `wall private off` | **Before calls**: drop private wallpapers, swaps immediately if one is up |
 | `wall private on` / `wall private status` | Put them back / check |
+| `wall famcare toggle` (Raycast: **FamCare Mode**) | FamCare look: FamCare wallpapers, teal accent, no characters or private wallpapers. Run again to switch back exactly as before |
 | `wall now` | Which wallpaper is showing |
 
 ## Raycast (type the name)
-Next Wallpaper · Random Wallpaper · Private Wallpapers Off · Private Wallpapers On ·
+FamCare Mode · Next Wallpaper · Random Wallpaper · Private Wallpapers Off · Private Wallpapers On ·
 Spotify Play/Pause · Spotify Next Track · Search AniList `<title>` · Search Manga (MangaDex) `<title>` · Sakura Shortcuts
 
 ## Desktop widgets

@@ -9,7 +9,7 @@ Run by wall.sh after every wallpaper change:  python3 theme-sync.py /path/to/wal
 Writes ~/.cache/sakura-widgets/wall-theme.json, regenerates ~/.config/zed/themes/sakura.json
 (Zed hot-reloads it), asks Übersicht to refresh, and sets the Starship prompt accent.
 """
-import colorsys, json, os, subprocess, sys
+import colorsys, json, os, re, subprocess, sys
 import numpy as np
 from PIL import Image, ImageFilter
 
@@ -110,6 +110,11 @@ def main(path):
     zed_opacity = round(max(0.62, min(0.97, (bg_zed - 0.03) / (bg_zed - 0.006) if bg_zed > 0.03 else 0.62)), 3)
 
     accent = accent_from(shown)
+    # a mode can pin the accent (FamCare mode writes its brand teal here)
+    override = os.path.join(os.path.dirname(OUT), "accent-override")
+    if os.path.exists(override):
+        o = open(override).read().strip()
+        if re.fullmatch(r"#[0-9a-fA-F]{6}", o): accent = o
     theme = {"image": path, "accent": accent, "scrim": scrim, "zed_opacity": zed_opacity,
              "brightness": round(float(lum_sharp.mean()), 3), "screen": [sw, sh]}
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
@@ -123,7 +128,6 @@ def main(path):
     # Starship prompt accent (read fresh on every prompt)
     star = os.path.join(HOME, ".config/starship.toml")
     if os.path.exists(star):
-        import re
         s = open(star).read()
         s2 = re.sub(r'(?m)^accent = "#[0-9a-fA-F]{6}"', f'accent = "{accent}"', s, count=1)
         if s2 != s:

@@ -14,7 +14,12 @@ STATE=$C/wall-index
 FLAG=$C/private-on
 mkdir -p $C
 
+FAM=$HOME/Pictures/zed-anime/famcare
+FAMFLAG=$C/famcare-on            # FamCare mode: only FamCare wallpapers, teal accent, no characters
+FAMRESTORE=$C/famcare-restore    # what to put back when FamCare mode ends
+
 pool() {
+  if [ -f $FAMFLAG ]; then ls -1d $FAM/*(N.) | sort; return; fi
   ls -1d $SFW/*(N.) | sort
   [ -f $FLAG ] && ls -1d $PRIV/*(N.) | sort
 }
@@ -60,6 +65,34 @@ if [ "$1" = unlock ]; then
   exit 0
 fi
 if [[ "$1" == (tick|sync) ]] && [ -n "$(find $LOCKED -mmin -720 2>/dev/null)" ]; then exit 0; fi
+
+if [ "$1" = famcare ]; then
+  mode=$2; [ "$mode" = toggle ] && { [ -f $FAMFLAG ] && mode=off || mode=on; }
+  case "$mode" in
+    on)
+      [ -f $FAMFLAG ] && { echo "FamCare mode: already ON"; exit 0; }
+      ls $FAM/*(N.) >/dev/null 2>&1 || { echo "no images in $FAM"; exit 1; }
+      # remember the current look: wallpaper, private on/off, rotation position
+      { current_wall; [ -f $FLAG ] && echo private-on || echo private-off; cat $STATE 2>/dev/null || echo 0; } > $FAMRESTORE
+      rm -f $FLAG; touch $FAMFLAG
+      echo "#03C4C9" > $C/accent-override        # FamCare aqua teal for widgets, Zed, prompt
+      files=("${(@f)$(pool)}"); echo 1 > $STATE
+      set_wall "${files[1]}"; echo "FamCare mode: ON";;
+    off)
+      [ -f $FAMFLAG ] || { echo "FamCare mode: already OFF"; exit 0; }
+      rm -f $FAMFLAG $C/accent-override
+      prev=""; if [ -f $FAMRESTORE ]; then
+        r=("${(@f)$(cat $FAMRESTORE)}"); prev=${r[1]}
+        [ "${r[2]}" = private-on ] && touch $FLAG
+        echo ${r[3]:-0} > $STATE; rm -f $FAMRESTORE
+      fi
+      files=("${(@f)$(pool)}")
+      [ -n "$prev" ] && [ -f "$prev" ] && set_wall "$prev" || set_wall "${files[1]}"
+      echo "FamCare mode: OFF";;
+    *) [ -f $FAMFLAG ] && echo "FamCare mode: ON" || echo "FamCare mode: OFF";;
+  esac
+  exit 0
+fi
 
 if [ "$1" = private ]; then
   case "$2" in

@@ -5,7 +5,8 @@
 // Add one: drop the file in ./assets and add a line to CAST.
 import { css } from "uebersicht";
 
-export const command = "true";
+// re-checked whenever the wallpaper changes (theme-sync refreshes all widgets); hidden in FamCare mode
+export const command = "[ -f $HOME/.cache/sakura-widgets/famcare-on ] && echo famcare || echo normal";
 export const refreshFrequency = false;
 
 const CAST = [
@@ -38,7 +39,7 @@ export const className = css`
             filter: drop-shadow(0 3px 5px rgba(18, 10, 28, 0.45)); }
 `;
 
-export const render = () => (
+export const render = ({ output }) => (output || "").trim() === "famcare" ? <div /> : (
   <div>
     {CAST.map((c) => {
       const p = saved(c.id);

@@ -90,3 +90,10 @@ Spotify Play/Pause · Spotify Next Track · Search AniList `<title>` · Search M
 |---|---|
 | Mouse to bottom-right corner | Show desktop (peek at widgets) |
 | Mouse to top-left corner | Mission Control |
+| `⌃⌘Q` | Lock: a private wallpaper is swapped for a safe one until you unlock |
+| Unlock / log in | おかえり card for ~4 s (Ippo or Hinata & Kageyama, time, how long you were away) |
+
+## Desktop characters
+Drag to move, double-click to send home. Add one: put a gif/webp in
+`~/Library/Application Support/Übersicht/widgets/sakura/assets/` and add a line to `CAST` in `characters.jsx`.
+Lock screen message / account picture: `~/.config/sakura-widgets/lockscreen-admin.sh` (asks for your password).

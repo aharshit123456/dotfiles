@@ -31,6 +31,36 @@ set_wall() {
 # What the normal desktop Space is showing (whoever changed it: this script, macOS auto-rotate, Settings)
 current_wall() { /usr/bin/python3 -I $HOME/.config/sakura-widgets/wall-set.py get 2>/dev/null; }
 
+# Lock screen safety (called by the spotify-listen helper on screensaver start / lock / unlock):
+# the lock screen shows the desktop wallpaper, so a private image is swapped for a safe one while
+# locked and put back on unlock. Rotation + sync pause while locked (flag ignored after 12 h if stale).
+LOCKED=$C/locked; LOCKFROM=$C/locked-from
+if [ "$1" = lock ]; then
+  touch $LOCKED
+  cur=$(current_wall)
+  if [[ "$cur" == $PRIV/* ]] && [ ! -f $LOCKFROM ]; then
+    echo "$cur" > $LOCKFROM
+    safe=("${(@f)$(ls -1d $SFW/*(N.) | sort)}")
+    /usr/bin/python3 -I $HOME/.config/sakura-widgets/wall-set.py set "${safe[$(( RANDOM % ${#safe} + 1 ))]}" >/dev/null
+    echo "$(date +%H:%M:%S) lock: hid ${cur:t}" >> $C/tick.log
+  fi
+  exit 0
+fi
+if [ "$1" = unlock ]; then
+  rm -f $LOCKED
+  if [ -f $LOCKFROM ]; then
+    prev=$(cat $LOCKFROM); rm -f $LOCKFROM
+    if [ -f "$prev" ] && [ -f $FLAG ]; then
+      /usr/bin/python3 -I $HOME/.config/sakura-widgets/wall-set.py set "$prev" >/dev/null
+      echo "$(date +%H:%M:%S) unlock: restored ${prev:t}" >> $C/tick.log
+    else   # private got switched off meanwhile: keep the safe one, re-tune widgets/Zed to it
+      /opt/homebrew/bin/python3 -I $HOME/.config/sakura-widgets/theme-sync.py "$(current_wall)" >/dev/null 2>&1
+    fi
+  fi
+  exit 0
+fi
+if [[ "$1" == (tick|sync) ]] && [ -n "$(find $LOCKED -mmin -720 2>/dev/null)" ]; then exit 0; fi
+
 if [ "$1" = private ]; then
   case "$2" in
     on)  touch $FLAG; echo "private wallpapers: ON (in rotation)";;

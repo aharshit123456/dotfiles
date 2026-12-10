@@ -54,6 +54,11 @@ export const className = css`
   .changes { background: rgba(255, 107, 139, 0.25); color: #ffb3c3; }
   .approved { background: rgba(143, 240, 208, 0.2); color: #b8f7e3; }
   .draft { opacity: 0.55; }
+  /* scrollable list: no scrollbar, fades out at the bottom until you reach the end */
+  .list { max-height: 112px; overflow-y: auto; overscroll-behavior: contain; cursor: default;
+          -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent); }
+  .list.end { -webkit-mask-image: none; }
+  .list::-webkit-scrollbar { display: none; }
 `;
 
 export const render = ({ output }) => {
@@ -62,9 +67,10 @@ export const render = ({ output }) => {
   try { s = JSON.parse(out).data.search; } catch (e) {}
   if (!s) return null;
   return (
-    <div className="root card halo" {...drag("sakura-pos3-work", vars(th, "work"))}>
+    <div className="root card halo" {...drag("sakura-pos4-work", vars(th, "work"))}>
       <div className="head"><b>open prs</b><span>{s.issueCount}</span></div>
-      {s.nodes.slice(0, 6).map((p) => {
+      <div className="list" onScroll={(e) => { const l = e.currentTarget; l.classList.toggle("end", l.scrollTop + l.clientHeight >= l.scrollHeight - 2); }}>
+      {s.nodes.map((p) => {
         const col = CI[p.commits.nodes[0]?.commit.statusCheckRollup?.state] || "#8a72a6";
         return (
           <div className={p.isDraft ? "row draft" : "row"} key={p.url}>
@@ -76,6 +82,7 @@ export const render = ({ output }) => {
           </div>
         );
       })}
+      </div>
     </div>
   );
 };

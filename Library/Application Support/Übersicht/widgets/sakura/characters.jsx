@@ -11,12 +11,12 @@ export const refreshFrequency = false;
 
 const CAST = [
   // id (drag-position key), file, size, home position (CSS)
-  { id: "ippo", file: "ippo.gif", w: 150, h: 90, pos: { right: 70, bottom: 236 } },                 // on the PR card
-  { id: "toji", file: "toji.webp", w: 140, h: 200, pos: { right: 225, bottom: 240 } },              // next to Ippo
-  { id: "hinata-kageyama", file: "hinata-kageyama.webp", w: 200, h: 154, pos: { left: 290, bottom: 262 } }, // on the anime card
+  { id: "ippo", file: "ippo.gif", w: 150, h: 90, pos: { right: 24, bottom: 200 } },                 // perched on the PR card
+  { id: "toji", file: "toji.webp", w: 120, h: 172, pos: { right: 165, bottom: 222 } },              // perched on the PR card, left of Ippo
+  { id: "hinata-kageyama", file: "hinata-kageyama.webp", w: 200, h: 154, pos: { left: 350, top: 66 } },     // beside the clock
 ];
 
-const keyOf = (id) => `sakura-pos3-${id}`;
+const keyOf = (id) => `sakura-pos4-${id}`;
 const saved = (id) => { try { return JSON.parse(localStorage.getItem(keyOf(id))) || { x: 0, y: 0 }; } catch (e) { return { x: 0, y: 0 }; } };
 const drag = (id) => ({
   onMouseDown: (e) => {

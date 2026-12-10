@@ -53,6 +53,11 @@ export const className = css`
   .body { min-width: 0; flex: 1; }
   .title { font-size: 11.5px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .by { font-size: 9.5px; opacity: 0.65; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* scrollable list: no scrollbar, fades out at the bottom until you reach the end */
+  .list { max-height: 262px; overflow-y: auto; overscroll-behavior: contain; cursor: default;
+          -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent); }
+  .list.end { -webkit-mask-image: none; }
+  .list::-webkit-scrollbar { display: none; }
 `;
 
 export const render = ({ output }) => {
@@ -61,8 +66,9 @@ export const render = ({ output }) => {
   try { d = JSON.parse(out); } catch (e) {}
   if (!d || !d.items || !d.items.length) return null;
   return (
-    <div className="root card halo" {...drag("sakura-pos3-papers", vars(th, "papers"))}>
+    <div className="root card halo" {...drag("sakura-pos4-papers", vars(th, "papers"))}>
       <div className="head"><b>trending papers</b><span>{d.stale ? "offline" : "hugging face"}</span></div>
+      <div className="list" onScroll={(e) => { const l = e.currentTarget; l.classList.toggle("end", l.scrollTop + l.clientHeight >= l.scrollHeight - 2); }}>
       {d.items.map((p) => (
         <div className="paper" key={p.id} onClick={open(p.url)}>
           <div className="votes">▲{p.upvotes}<small>votes</small></div>
@@ -72,6 +78,7 @@ export const render = ({ output }) => {
           </div>
         </div>
       ))}
+      </div>
     </div>
   );
 };

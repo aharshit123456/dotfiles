@@ -33,7 +33,7 @@ const drag = (key, extra = {}) => ({
 const LEAD = 0.25;   // show a line a touch early so it lands with the singer
 
 export const className = css`
-  left: calc(50% - 270px); bottom: 92px; width: 540px; font-family: -apple-system, "Kohinoor Devanagari", sans-serif;
+  left: calc(50% - 270px); bottom: 84px; width: 540px; font-family: -apple-system, "Kohinoor Devanagari", sans-serif;
   color: #f3ecff; text-align: center; -webkit-user-select: none; user-select: none; cursor: default;
   .root { position: relative; cursor: grab; }
   .halo:before { content: ""; position: absolute; inset: -30px -44px; z-index: -1; pointer-events: none;
@@ -64,7 +64,7 @@ const Lyrics = ({ data, th }) => {
   const text = (k) => (k >= 0 && k < lines.length ? lines[k][1] : "");
   const cur = text(i);
   return (
-    <div className="root halo" {...drag("sakura-pos3-lyrics", vars(th, "lyrics"))}>
+    <div className="root halo" {...drag("sakura-pos4-lyrics", vars(th, "lyrics"))}>
       <div className="prev">{text(i - 1)}</div>
       <div className="cur" key={i}>{cur || <span className="note">♪</span>}</div>
       <div className="next">{text(i + 1)}</div>

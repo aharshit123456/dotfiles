@@ -7,7 +7,7 @@ CACHE=$HOME/.cache/sakura-widgets/work.json
 ME=aharshit123456
 export GH_TOKEN=$($GH auth token --user $ME 2>/dev/null)
 out=$($GH api graphql -f q="is:pr is:open author:$ME archived:false sort:updated-desc" -f query='
-query($q: String!) { search(query: $q, type: ISSUE, first: 8) {
+query($q: String!) { search(query: $q, type: ISSUE, first: 30) {
     issueCount
     nodes { ... on PullRequest {
       number title url isDraft reviewDecision updatedAt

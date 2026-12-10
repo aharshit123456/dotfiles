@@ -34,7 +34,7 @@ const stop = (e) => e.stopPropagation();
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 export const className = css`
-  left: calc(50% - 160px); bottom: 190px; font-family: -apple-system, sans-serif; color: #f3ecff;
+  left: calc(50% - 160px); bottom: 152px; font-family: -apple-system, sans-serif; color: #f3ecff;
   -webkit-user-select: none; user-select: none; cursor: default;
   img { -webkit-user-drag: none; pointer-events: none; }
   .root { position: relative; cursor: grab; display: flex; gap: 12px; align-items: center; width: 320px; }
@@ -71,7 +71,7 @@ const Player = ({ th, f }) => {
   const dur = Number(durMs) / 1000;
   const p = Math.min(dur || 1e9, Number(pos.replace(",", ".")) + (playing ? Math.max(0, Date.now() - Number(at)) / 1000 : 0));
   return (
-    <div className={`root halo ${playing ? "" : "paused"}`} {...drag("sakura-pos3-spotify", vars(th, "spotify"))}>
+    <div className={`root halo ${playing ? "" : "paused"}`} {...drag("sakura-pos4-spotify", vars(th, "spotify"))}>
       {art ? <img className="art" src={art} /> : null}
       <div className="info">
         <div className="head"><b>{playing ? "now playing" : "paused"}</b></div>

@@ -60,7 +60,7 @@
   },
   "terminal": {
     "dock": "bottom",
-    "font_family": "Lilex",
+    "font_family": "Lilex Nerd Font Mono",
     "font_size": 11.5,
     "line_height": "standard"
   },

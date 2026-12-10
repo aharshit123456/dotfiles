@@ -1,0 +1,70 @@
+# Ghostty — Sakura Night (matches the Zed theme in ~/code/sakura-theme)
+# Reload: cmd+shift+,   ·   All options: ghostty +show-config --default --docs
+
+# ── Font ────────────────────────────────────────────
+font-family = Lilex Nerd Font Mono
+font-size = 13
+font-feature = calt
+adjust-cell-height = 10%
+
+# ── Sakura Night colours ────────────────────────────
+background = #170d24
+foreground = #fbeaff
+cursor-color = #ff8fc7
+cursor-text = #170d24
+selection-background = #4a2a52
+selection-foreground = #fbeaff
+palette = 0=#574470
+palette = 1=#ff6b8b
+palette = 2=#9cf0a8
+palette = 3=#ffe58a
+palette = 4=#9ab4ff
+palette = 5=#ff8fc7
+palette = 6=#8ad8ff
+palette = 7=#fbeaff
+palette = 8=#8a72a6
+palette = 9=#ff6b8b
+palette = 10=#9cf0a8
+palette = 11=#ffe58a
+palette = 12=#9ab4ff
+palette = 13=#ff8fc7
+palette = 14=#8ad8ff
+palette = 15=#ffffff
+minimum-contrast = 1.1
+
+# ── Window: dense, see-through glass ────────────────
+background-opacity = 0.88
+background-blur = 20
+window-padding-x = 10
+window-padding-y = 6
+window-padding-balance = true
+window-colorspace = display-p3
+macos-titlebar-style = tabs
+window-save-state = always
+unfocused-split-opacity = 0.85
+
+# ── Cursor & mouse ──────────────────────────────────
+cursor-style = bar
+cursor-style-blink = false
+mouse-hide-while-typing = true
+copy-on-select = clipboard
+macos-option-as-alt = left
+
+# ── Shell ───────────────────────────────────────────
+shell-integration = zsh
+shell-integration-features = cursor,sudo,title
+confirm-close-surface = false
+
+# ── Drop-down terminal from anywhere: ctrl+` ────────
+quick-terminal-position = top
+quick-terminal-animation-duration = 0.12
+keybind = global:ctrl+grave_accent=toggle_quick_terminal
+
+# ── Splits (like Zed panes) ─────────────────────────
+keybind = cmd+d=new_split:right
+keybind = cmd+shift+d=new_split:down
+keybind = cmd+alt+left=goto_split:left
+keybind = cmd+alt+right=goto_split:right
+keybind = cmd+alt+up=goto_split:top
+keybind = cmd+alt+down=goto_split:bottom
+keybind = cmd+shift+enter=toggle_split_zoom

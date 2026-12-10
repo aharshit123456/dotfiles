@@ -13,21 +13,26 @@ let out = dir.appendingPathComponent("spotify-now.txt")
 let bundle = "com.spotify.client"
 var playing = false
 
+// The 3 s timeout matters: right after login Spotify can take minutes to answer Apple events, and
+// this runs on the main thread, so without it every listener here (track changes, lock safety) froze.
 let source = """
-tell application id "com.spotify.client"
-  if player state is stopped then return "stopped"
-  if player state is playing then
-    set s to "playing"
-  else
-    set s to "paused"
-  end if
-  set t to current track
-  set p to player position
-  return s & tab & (id of t) & tab & (name of t) & tab & (artist of t) & tab & (album of t) & tab & (artwork url of t) & tab & (duration of t) & tab & (p as string)
-end tell
+with timeout of 3 seconds
+  tell application id "com.spotify.client"
+    if player state is stopped then return "stopped"
+    if player state is playing then
+      set s to "playing"
+    else
+      set s to "paused"
+    end if
+    set t to current track
+    set p to player position
+    return s & tab & (id of t) & tab & (name of t) & tab & (artist of t) & tab & (album of t) & tab & (artwork url of t) & tab & (duration of t) & tab & (p as string)
+  end tell
+end timeout
 """
 let script = NSAppleScript(source: source)!
 var compiled = false
+var retries = 0
 
 func write(_ line: String) {
     try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -42,14 +47,23 @@ func sample() {
     guard running() else { playing = false; write("off"); return }
     if !compiled { var e: NSDictionary?; compiled = script.compileAndReturnError(&e) }
     var err: NSDictionary?
-    let res = script.executeAndReturnError(&err).stringValue ?? "stopped"
+    guard let res = script.executeAndReturnError(&err).stringValue else {
+        // No answer (still starting up, busy, or timed out): keep the last line and ask again soon,
+        // for up to ~2 minutes. The next play/pause/skip notification starts over anyway.
+        if retries < 24 {
+            retries += 1
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) { sample() }
+        }
+        return
+    }
+    retries = 0
     let ms = Int(Date().timeIntervalSince1970 * 1000)
     playing = res.hasPrefix("playing")
     write(res == "stopped" ? "\(ms)\tstopped" : "\(ms)\t\(res)")
 }
 
 DistributedNotificationCenter.default().addObserver(forName: Notification.Name("com.spotify.client.PlaybackStateChanged"),
-                                                    object: nil, queue: .main) { _ in sample() }
+                                                    object: nil, queue: .main) { _ in retries = 0; sample() }
 let ws = NSWorkspace.shared.notificationCenter
 for n in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
     ws.addObserver(forName: n, object: nil, queue: .main) { note in

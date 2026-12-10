@@ -28,6 +28,24 @@
     "reveal": "always"
   },
 
+  // ── HTML preview (Zed has no web view, so this serves the project and opens the
+  //    current file in the browser; it reloads on every save of html/css/js) ──
+  {
+    "label": "html: live preview current file",
+    "command": "npx -y live-server@1.2.2 --port=5500 --wait=150 --open=\"$ZED_RELATIVE_FILE\"",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "allow_concurrent_runs": false,
+    "reveal": "no_focus"
+  },
+  {
+    "label": "html: quick look current file",
+    "command": "qlmanage -p \"$ZED_FILE\" >/dev/null 2>&1",
+    "use_new_terminal": true,
+    "allow_concurrent_runs": true,
+    "reveal": "never",
+    "hide": "always"
+  },
+
   // ── Documents & data (Zed can't open binary files, so these convert or hand off) ──
   // First run of each downloads the tool via uvx (~30s), after that it's instant.
   {

@@ -34,6 +34,10 @@
       "cmd-k t": ["task::Spawn", { "task_name": "docs: explore CSV / Excel table (VisiData)" }],
       "cmd-k l": ["task::Spawn", { "task_name": "docs: Quick Look a file" }],
 
+      // HTML: live preview in the browser (reloads on save) / instant Quick Look
+      "cmd-k h": ["task::Spawn", { "task_name": "html: live preview current file" }],
+      "cmd-k shift-h": ["task::Spawn", { "task_name": "html: quick look current file" }],
+
       // Multi-pane code. cmd-\ (VS Code default) splits right with the same file.
       // These MOVE the current tab into a new pane, so 3-4 files side by side is a few presses:
       "cmd-k \\": "pane::SplitAndMoveRight",

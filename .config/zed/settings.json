@@ -113,7 +113,9 @@
   // ── Python ───────────────────────────────────────────
   // Format on save is OFF so editing a file doesn't reformat it all and bloat PR diffs.
   "languages": {
-    "Python": { "tab_size": 4, "format_on_save": "off" },
+    // Inlay hints on for Python + YAML: alembic-lsp (head/base/parent file) and pubspec-lsp (↑ latest / ✓).
+    "Python": { "tab_size": 4, "format_on_save": "off", "inlay_hints": { "enabled": true } },
+    "YAML": { "inlay_hints": { "enabled": true } },
     "Dart": { "tab_size": 2 },
     "TypeScript": { "tab_size": 2 },
     "TSX": { "tab_size": 2 }

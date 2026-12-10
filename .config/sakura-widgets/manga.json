@@ -1,5 +1,34 @@
 [
-  { "title": "Vagabond", "chapter": 1, "total": 327 },
-  { "title": "Berserk", "chapter": 1, "total": null, "status": "paused" },
-  { "title": "Monster", "chapter": 162, "total": 162, "status": "done" }
+  {
+    "title": "Vagabond",
+    "chapter": 1,
+    "total": 327,
+    "id": "71feede2",
+    "kind": "manga",
+    "unit": "ch",
+    "status": "reading"
+  },
+  {
+    "title": "Monster",
+    "chapter": 162,
+    "total": 162,
+    "status": "done",
+    "id": "44e251d7",
+    "kind": "manga",
+    "unit": "ch",
+    "updated": 1796925724
+  },
+  {
+    "id": "1e7ca712",
+    "title": "Идиот",
+    "kind": "book",
+    "unit": "p",
+    "chapter": 180,
+    "total": 620,
+    "status": "reading",
+    "cover": "https://covers.openlibrary.org/b/id/11226648-S.jpg",
+    "url": "https://openlibrary.org/works/OL166925W",
+    "source_id": "openlibrary:/works/OL166925W",
+    "updated": 1796925799
+  }
 ]

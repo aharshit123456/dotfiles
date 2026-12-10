@@ -1,0 +1,36 @@
+[
+  {
+    "id": "gym",
+    "label": "gym",
+    "target": 1,
+    "remind": [
+      "07:00"
+    ]
+  },
+  {
+    "id": "office",
+    "label": "office",
+    "target": 1,
+    "remind": [
+      "09:30"
+    ]
+  },
+  {
+    "id": "skipping",
+    "label": "skipping",
+    "target": 1,
+    "remind": [
+      "18:30"
+    ]
+  },
+  {
+    "id": "protein",
+    "label": "protein",
+    "target": 3,
+    "remind": [
+      "09:00",
+      "14:00",
+      "20:00"
+    ]
+  }
+]

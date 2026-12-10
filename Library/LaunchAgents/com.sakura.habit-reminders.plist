@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Habit reminders for the Sakura 'today' widget: checks every 5 min (and on wake), notifies what's due. -->
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.sakura.habit-reminders</string>
+  <key>ProgramArguments</key><array>
+    <string>/opt/homebrew/bin/python3</string><string>-I</string>
+    <string>/Users/abcom/.config/sakura-widgets/shelf.py</string><string>remind</string>
+  </array>
+  <key>StartInterval</key><integer>300</integer>
+  <key>RunAtLoad</key><true/>
+  <key>AbandonProcessGroup</key><true/>  <!-- let the popup outlive the 5-min check -->
+  <key>ProcessType</key><string>Background</string>
+</dict></plist>

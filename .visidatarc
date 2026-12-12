@@ -1,0 +1,68 @@
+# VisiData — Sakura Night, tuned for reading (256-colour approximations of the Zed theme)
+# 211 pink · 117 sky · 183 lilac · 139 muted · 60/238 dim lines · 235-237 soft fills
+
+## Base: let the Ghostty background show through
+options.color_default = '254'
+options.color_default_hdr = 'bold 211'
+options.color_bottom_hdr = 'underline 139'
+options.color_current_hdr = 'bold black on 211'
+
+## Spacing and borders: airy, faint separators; key columns get a stronger rule
+options.disp_column_sep = ' ┊ '
+options.disp_keycol_sep = ' ┃ '
+options.color_column_sep = '238'
+options.disp_rowtop_sep = ' ┊ '
+options.disp_rowmid_sep = ' ┊ '
+options.disp_rowbot_sep = ' ┊ '
+options.disp_rowend_sep = ' ┃ '
+options.disp_keytop_sep = ' ┃ '
+options.disp_keymid_sep = ' ┃ '
+options.disp_keybot_sep = ' ┃ '
+options.disp_endtop_sep = ' ┃ '
+options.disp_endmid_sep = ' ┃ '
+options.disp_endbot_sep = ' ┃ '
+options.disp_scroll_context = 3          # keep 3 rows visible above/below the cursor
+
+## Cursor: soft row band, crisp cell, column barely tinted
+options.color_current_row = 'on 236'
+options.color_current_col = 'on 234'
+options.color_current_cell = 'bold black on 211'
+options.color_key_col = '117'
+options.color_selected_row = 'bold 183'
+options.color_hidden_col = '239'
+
+## Numbers easier to scan
+options.disp_int_fmt = '{:,d}'
+options.disp_float_fmt = '{:,.2f}'
+options.disp_currency_fmt = '%.02f'
+options.color_currency_neg = '204'
+
+## Less clutter in empty cells
+options.disp_note_none = ''
+options.disp_truncator = '…'
+options.color_note_type = '139'
+options.color_note_row = '183'
+
+## Top menu, status bar, sidebar
+options.color_menu = '254 on 237'
+options.color_menu_active = 'black on 211'
+options.color_menu_spec = '117 on 237'
+options.color_menu_help = 'italic 183 on 237'
+options.color_top_status = 'bold 211'
+options.color_active_status = 'black on 211'
+options.color_inactive_status = '139'
+options.color_status = '183 on 236'
+options.disp_status_sep = ' · '
+options.color_keystrokes = 'bold 211 on 236'
+options.color_sidebar = '254 on 236'
+options.color_sidebar_title = 'black on 211'
+options.color_cmdpalette = '254 on 237'
+options.color_aggregator = 'bold 117 on 236'
+options.color_heading = 'bold black on 211'
+options.color_highlight_search = 'black on 117'
+options.color_match = 'bold 211'
+
+## Messages
+options.color_error = '204'
+options.color_warning = '222'
+options.color_working = '151'

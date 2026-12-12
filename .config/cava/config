@@ -17,7 +17,7 @@ gradient = 1
 gradient_count = 3
 gradient_color_1 = '#8ad8ff'
 gradient_color_2 = '#c9a0ff'
-gradient_color_3 = '#eabe9a'
+gradient_color_3 = '#8dd3f6'
 
 [smoothing]
 noise_reduction = 77

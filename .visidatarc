@@ -1,6 +1,6 @@
 # VisiData — Sakura Night, tuned for reading (256-colour approximations of the Zed theme)
 # A = accent (xterm-256 index), rewritten by ~/.config/sakura-widgets/theme-sync.py on every wallpaper change
-A = '180'  # accent
+A = '117'  # accent
 # 211 pink · 117 sky · 183 lilac · 139 muted · 60/238 dim lines · 235-237 soft fills
 
 ## Base: let the Ghostty background show through

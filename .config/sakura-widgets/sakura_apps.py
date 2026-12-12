@@ -155,7 +155,7 @@ def borders(a):
             open(rc, "w").write(s2)
     exe = f"{HOME}/.local/bin/borders"
     if os.path.exists(exe) and subprocess.run(["pgrep", "-f", exe], capture_output=True).returncode == 0:
-        subprocess.run([exe, f"active_color=glow(0xe6{a[1:]})"], capture_output=True, timeout=5)  # live update
+        subprocess.run([exe, f"active_color=0xff{a[1:]}"], capture_output=True, timeout=5)  # live update
 
 
 def apply(accent, wallpaper=None):

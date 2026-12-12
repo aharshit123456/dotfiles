@@ -34,7 +34,7 @@ minimum-contrast = 1.1
 
 # ── Window: dense, see-through glass ────────────────
 background-opacity = 0.88
-background-blur = 20
+background-blur = 0  # was 20; blur is costly for the compositor
 window-padding-x = 10
 window-padding-y = 6
 window-padding-balance = true

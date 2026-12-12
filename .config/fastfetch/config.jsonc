@@ -1,0 +1,72 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": {
+    "type": "kitty-direct",
+    "source": "/Users/abcom/.cache/sakura-widgets/fastfetch-logo.png",
+    "width": 22,
+    "height": 11,
+    "padding": {
+      "top": 1,
+      "right": 3
+    }
+  },
+  "display": {
+    "separator": "  ",
+    "color": {
+      "keys": "38;2;234;154;165",
+      "title": "38;2;234;154;165"
+    },
+    "key": {
+      "width": 10
+    }
+  },
+  "modules": [
+    "title",
+    {
+      "type": "separator",
+      "string": "\u2500"
+    },
+    {
+      "type": "os",
+      "key": "os"
+    },
+    {
+      "type": "host",
+      "key": "mac"
+    },
+    {
+      "type": "uptime",
+      "key": "up"
+    },
+    {
+      "type": "packages",
+      "key": "pkgs"
+    },
+    {
+      "type": "terminal",
+      "key": "term"
+    },
+    {
+      "type": "cpu",
+      "key": "cpu"
+    },
+    {
+      "type": "memory",
+      "key": "mem"
+    },
+    {
+      "type": "battery",
+      "key": "battery"
+    },
+    {
+      "type": "disk",
+      "key": "disk",
+      "folders": "/"
+    },
+    "break",
+    {
+      "type": "colors",
+      "symbol": "circle"
+    }
+  ]
+}

@@ -141,6 +141,13 @@ def main(path):
         if s2 != s:
             open(vdrc, "w").write(s2)
 
+    # btop, cava, fastfetch, glow, JankyBorders (loaded by path: wall.sh runs us with -I)
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("sakura_apps", os.path.join(os.path.dirname(__file__), "sakura_apps.py"))
+    apps = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(apps)
+    apps.apply(accent, path)
+
 
 def xterm256(hexc):
     """Nearest xterm-256 colour index (6x6x6 cube or grey ramp) for a #rrggbb colour."""

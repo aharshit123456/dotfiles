@@ -1,0 +1,11 @@
+#!/bin/bash
+# JankyBorders: glowing border on the focused window. theme-sync.py rewrites ACCENT and pushes it live.
+ACCENT=ea9aa5
+options=(
+  style=round
+  width=5.0
+  hidpi=on
+  active_color="glow(0xe6$ACCENT)"
+  inactive_color=0x00000000
+)
+exec /Users/abcom/.local/bin/borders "${options[@]}"

@@ -40,6 +40,8 @@ if [[ -o interactive && -z "$CLAUDECODE" ]]; then
   alias lt='eza --tree --level=2 --icons=auto --git-ignore'
   alias cat='bat --paging=never --style=plain'
   alias wall="$HOME/.config/sakura-widgets/wall.sh"   # wall next | wall private off | wall 3
+  alias md='glow'                                   # md README.md -> pretty markdown
+  [[ "$TERM_PROGRAM" == ghostty && $SHLVL -le 1 ]] && fastfetch   # splash in new Ghostty windows
   alias keys='bat --paging=never --style=plain -l md ~/.config/SHORTCUTS.md'
 fi
 # <<< sakura shell <<<

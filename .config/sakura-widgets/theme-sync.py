@@ -133,6 +133,24 @@ def main(path):
         if s2 != s:
             open(star, "w").write(s2)
 
+    # VisiData accent (read when vd starts): ~/.visidatarc line  A = '211'  # accent
+    vdrc = os.path.join(HOME, ".visidatarc")
+    if os.path.exists(vdrc):
+        s = open(vdrc).read()
+        s2 = re.sub(r"(?m)^A = '\d+'", f"A = '{xterm256(accent)}'", s, count=1)
+        if s2 != s:
+            open(vdrc, "w").write(s2)
+
+
+def xterm256(hexc):
+    """Nearest xterm-256 colour index (6x6x6 cube or grey ramp) for a #rrggbb colour."""
+    r, g, b = (int(hexc[i:i + 2], 16) for i in (1, 3, 5))
+    steps = [0, 95, 135, 175, 215, 255]
+    cands = [(16 + 36 * i + 6 * j + k, (steps[i], steps[j], steps[k]))
+             for i in range(6) for j in range(6) for k in range(6)]
+    cands += [(232 + n, (8 + 10 * n,) * 3) for n in range(24)]
+    return min(cands, key=lambda c: (c[1][0] - r) ** 2 + (c[1][1] - g) ** 2 + (c[1][2] - b) ** 2)[0]
+
 
 if __name__ == "__main__":
     main(os.path.abspath(sys.argv[1]))

@@ -1,13 +1,17 @@
 // Frost over the whole screen: a click-through, capture-hidden overlay above every app.
 // Build:  swiftc -O frost.swift -o ~/.local/bin/frost-overlay -framework AppKit -framework QuartzCore
-// Run:    frost-overlay [--flakes] [--opacity 0.6]      (normally via the `frost` command)
+// Run:    frost-overlay [--particles snow|rain|embers|petals|leaves] [--opacity 0.6]      (normally via the `frost` command)
 import AppKit
 import QuartzCore
 
 let home = FileManager.default.homeDirectoryForCurrentUser.path
 let texturePath = "\(home)/Library/Application Support/Übersicht/widgets/sakura/assets/frost.png"
 let args = CommandLine.arguments
-let withFlakes = args.contains("--flakes")
+/// Particle kind: snow | rain | embers | petals | leaves | none   (--flakes is the old name for snow)
+let particleKind: String = {
+    if let i = args.firstIndex(of: "--particles"), i + 1 < args.count { return args[i + 1] }
+    return args.contains("--flakes") ? "snow" : "none"
+}()
 let frostOpacity: Float = {
     if let i = args.firstIndex(of: "--opacity"), i + 1 < args.count, let v = Float(args[i + 1]) { return v }
     return 0.6                                   // lighter than the desktop widget so app text stays readable
@@ -43,6 +47,70 @@ func flakeImage(size: Int = 24) -> CGImage {
     ctx.drawRadialGradient(g, startCenter: CGPoint(x: c, y: c), startRadius: 0,
                            endCenter: CGPoint(x: c, y: c), endRadius: c, options: [])
     return ctx.makeImage()!
+}
+
+/// Draws a particle sprite for each kind.
+func particleImage(_ kind: String) -> CGImage {
+    let cs = CGColorSpaceCreateDeviceRGB()
+    let (w, h) = kind == "rain" ? (6, 48) : (kind == "petals" || kind == "leaves" ? (28, 28) : (24, 24))
+    let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                        space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    let cw = CGFloat(w), ch = CGFloat(h)
+    switch kind {
+    case "rain":                                   // thin streak, bright head at the bottom
+        let g = CGGradient(colorsSpace: cs, colors: [CGColor(red: 0.85, green: 0.92, blue: 1, alpha: 0.9),
+                                                     CGColor(red: 0.85, green: 0.92, blue: 1, alpha: 0)] as CFArray, locations: [0, 1])!
+        ctx.clip(to: CGRect(x: cw * 0.3, y: 0, width: cw * 0.4, height: ch))
+        ctx.drawLinearGradient(g, start: CGPoint(x: 0, y: 0), end: CGPoint(x: 0, y: ch), options: [])
+    case "petals", "leaves":
+        let col = kind == "petals" ? CGColor(red: 1, green: 0.72, blue: 0.8, alpha: 0.95)
+                                   : CGColor(red: 0.36, green: 0.62, blue: 0.3, alpha: 0.95)
+        ctx.setFillColor(col)
+        ctx.addEllipse(in: CGRect(x: cw * 0.28, y: ch * 0.08, width: cw * 0.44, height: ch * 0.84))
+        ctx.fillPath()
+        ctx.setFillColor(kind == "petals" ? CGColor(red: 1, green: 0.88, blue: 0.92, alpha: 0.7)
+                                          : CGColor(red: 0.25, green: 0.45, blue: 0.2, alpha: 0.9))
+        ctx.fill(CGRect(x: cw * 0.48, y: ch * 0.12, width: cw * 0.04, height: ch * 0.76))
+    default:                                       // glowing speck: ice (white-blue) or ember (orange)
+        let inner = kind == "embers" ? CGColor(red: 1, green: 0.85, blue: 0.5, alpha: 1) : CGColor(red: 0.95, green: 0.98, blue: 1, alpha: 1)
+        let outer = kind == "embers" ? CGColor(red: 1, green: 0.35, blue: 0.05, alpha: 0) : CGColor(red: 0.8, green: 0.9, blue: 1, alpha: 0)
+        let g = CGGradient(colorsSpace: cs, colors: [inner, outer] as CFArray, locations: [0, 1])!
+        ctx.drawRadialGradient(g, startCenter: CGPoint(x: cw / 2, y: ch / 2), startRadius: 0,
+                               endCenter: CGPoint(x: cw / 2, y: ch / 2), endRadius: cw / 2, options: [])
+    }
+    return ctx.makeImage()!
+}
+
+/// GPU particle emitter tuned per element (AppKit y points up).
+func emitter(_ kind: String, in b: CGRect) -> CAEmitterLayer? {
+    guard kind != "none" else { return nil }
+    let em = CAEmitterLayer(), c = CAEmitterCell()
+    em.emitterShape = .line
+    em.emitterSize = CGSize(width: b.width, height: 1)
+    em.emitterPosition = CGPoint(x: b.midX, y: b.maxY + 20)
+    c.contents = particleImage(kind)
+    c.emissionLongitude = -.pi / 2
+    switch kind {
+    case "rain":
+        c.birthRate = 9; c.lifetime = 2.2; c.velocity = 700; c.velocityRange = 200
+        c.emissionRange = .pi / 60; c.scale = 0.6; c.scaleRange = 0.3; c.alphaRange = 0.4
+    case "embers":                                 // rise from the bottom, wobble, burn out
+        em.emitterPosition = CGPoint(x: b.midX, y: -10); em.renderMode = .additive
+        c.emissionLongitude = .pi / 2; c.birthRate = 3; c.lifetime = 9; c.velocity = 70; c.velocityRange = 40
+        c.emissionRange = .pi / 6; c.xAcceleration = 4; c.scale = 0.3; c.scaleRange = 0.2; c.alphaSpeed = -0.12
+    case "petals", "leaves":                       // blown in from the top-left, tumbling
+        em.emitterPosition = CGPoint(x: b.width * 0.3, y: b.maxY + 20)
+        c.birthRate = kind == "petals" ? 1.2 : 0.5; c.lifetime = 26; c.velocity = 45; c.velocityRange = 20
+        c.emissionLongitude = -.pi / 2.6; c.emissionRange = .pi / 5; c.xAcceleration = 6; c.yAcceleration = -4
+        c.spin = 1.2; c.spinRange = 2.5; c.scale = kind == "petals" ? 0.55 : 0.75; c.scaleRange = 0.25; c.alphaSpeed = -0.03
+    default:                                       // snow
+        em.renderMode = .additive
+        c.birthRate = 0.9; c.lifetime = 22; c.velocity = 28; c.velocityRange = 14; c.emissionRange = .pi / 10
+        c.yAcceleration = -3; c.xAcceleration = 2; c.scale = 0.35; c.scaleRange = 0.25; c.alphaSpeed = -0.06
+        c.spin = 0.4; c.spinRange = 1.2
+    }
+    em.emitterCells = [c]
+    return em
 }
 
 final class FrostWindow: NSWindow {
@@ -89,30 +157,7 @@ final class Overlay {
         frost.mask = mask
         root.addSublayer(frost)
 
-        if withFlakes {
-            let em = CAEmitterLayer()
-            em.emitterShape = .line
-            em.emitterPosition = CGPoint(x: root.bounds.midX, y: root.bounds.maxY + 10)
-            em.emitterSize = CGSize(width: root.bounds.width, height: 1)
-            em.renderMode = .additive
-            let cell = CAEmitterCell()
-            cell.contents = flake
-            cell.birthRate = 0.9
-            cell.lifetime = 22
-            cell.velocity = 28
-            cell.velocityRange = 14
-            cell.emissionLongitude = -.pi / 2                    // downwards (AppKit y points up)
-            cell.emissionRange = .pi / 10
-            cell.yAcceleration = -3
-            cell.xAcceleration = 2
-            cell.scale = 0.35
-            cell.scaleRange = 0.25
-            cell.alphaSpeed = -0.06                              // melts on the way down
-            cell.spin = 0.4
-            cell.spinRange = 1.2
-            em.emitterCells = [cell]
-            root.addSublayer(em)
-        }
+        if let em = emitter(particleKind, in: root.bounds) { root.addSublayer(em) }
         window.orderFrontRegardless()
         frost.opacity = 0
         let fade = CABasicAnimation(keyPath: "opacity")         // "freezing over" when it starts

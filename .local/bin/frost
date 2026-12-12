@@ -3,7 +3,8 @@
 #   frost on | off | toggle | status
 #   frost flakes on|off      falling ice particles (off by default: they cost redraws)
 #   frost strength 0.6       0.2 (faint) … 1.0 (full)      frost new [seed]  new pattern
-#   frost style fern|hoar|rime|fog|cracked|snowdrift          frost styles  (preview sheet)
+#   frost style <name>       ice: fern hoar rime fog cracked snowdrift · rain embers ivy petals lightning
+#   frost styles             preview sheet of every style      (flakes = moving particles for the element)
 CONF=$HOME/.config/sakura-widgets/frost.conf
 BIN=$HOME/.local/bin/frost-overlay
 LOG=$HOME/.cache/sakura-widgets/frost.log
@@ -12,8 +13,11 @@ grep -q '^style=' $CONF 2>/dev/null || echo 'style=fern' >> $CONF
 get() { grep "^$1=" $CONF | cut -d= -f2; }
 set_() { sed -i '' "s/^$1=.*/$1=$2/" $CONF; }
 running() { pgrep -xq frost-overlay; }
+particles_for() { case $1 in rain) echo rain;; embers) echo embers;; ivy) echo leaves;; petals) echo petals;;
+                  lightning|fog) echo none;; *) echo snow;; esac; }
 start() {
-  local a=(--opacity $(get strength)); [ "$(get flakes)" = on ] && a+=(--flakes)
+  local a=(--opacity $(get strength))
+  [ "$(get flakes)" = on ] && a+=(--particles $(particles_for $(get style)))
   nohup $BIN "${a[@]}" >>$LOG 2>&1 &!
   sleep 0.5; running && echo "❄ frost on ($(get strength), flakes $(get flakes))" || { echo "frost failed to start, see $LOG"; return 1; }
 }
@@ -26,7 +30,7 @@ case "$1" in
   flakes)   set_ flakes ${2:-on}; running && { stop >/dev/null; start; } || echo "flakes $(get flakes) (applies on next 'frost on')" ;;
   strength) set_ strength ${2:-0.6}; running && { stop >/dev/null; start; } || echo "strength $(get strength)" ;;
   style)    A="$HOME/Library/Application Support/Übersicht/widgets/sakura/assets"
-            [ -f "$A/frost-$2.png" ] || { echo "styles: fern hoar rime fog cracked snowdrift"; exit 1; }
+            [ -f "$A/frost-$2.png" ] || { echo "styles: fern hoar rime fog cracked snowdrift rain embers ivy petals lightning"; exit 1; }
             set_ style $2; cp "$A/frost-$2.png" "$A/frost.png"
             osascript -e 'tell application id "tracesOf.Uebersicht" to refresh'
             running && { stop >/dev/null; start; } || echo "style $2 (desktop updated; 'frost on' for the overlay)" ;;
@@ -34,5 +38,5 @@ case "$1" in
   new)      /opt/homebrew/bin/python3 -I $HOME/.config/sakura-widgets/make-frost.py $(get style) ${2:-$RANDOM} >/dev/null &&
             osascript -e 'tell application id "tracesOf.Uebersicht" to refresh' &&
             { running && { stop >/dev/null; start; } || echo "new frost pattern drawn"; } ;;
-  *)        sed -n '2,6p' $0 | sed 's/^# //' ;;
+  *)        sed -n '2,7p' $0 | sed 's/^# //' ;;
 esac

@@ -11,6 +11,12 @@ Styles (after real frost types):
   fog        steamed glass: milky condensation, beads of water, a few clear drip trails
   cracked    ice sheet: frosted rim broken into Voronoi plates with bright crack lines
   snowdrift  snow piled along the bottom and in the corners, light frost along the top
+Other elements:
+  rain       water: drops of every size on the glass (dark rim, bright refracted belly), a few running trails
+  embers     fire: hot glow rising from the bottom edge with curly gold spark trails
+  ivy        earth: ivy vines climbing in from the corners and along the sides, layered green leaves
+  petals     air: sakura petals blown in from the top corners on soft wind streaks
+  lightning  storm: violet-white electric arcs crackling along the edges
 """
 import math, os, random, shutil, sys
 import numpy as np
@@ -18,7 +24,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 W, H = 2880, 1800                      # 1440x900 screen at 2x
 ASSETS = os.path.expanduser("~/Library/Application Support/Übersicht/widgets/sakura/assets")
-STYLES = ["fern", "hoar", "rime", "fog", "cracked", "snowdrift"]
+STYLES = ["fern", "hoar", "rime", "fog", "cracked", "snowdrift", "rain", "embers", "ivy", "petals", "lightning"]
 
 
 class Gen:
@@ -187,6 +193,170 @@ class Gen:
         top_frost = 0.35 * self.blur(Image.fromarray((top * 255).astype(np.uint8)), 18) * (0.7 + 0.3 * self.noise(4))
         a = np.maximum(body * (0.8 + 0.12 * shade), top_frost)
         return self.rgba(a, np.clip(sparkle + 0.3 * shade * body, 0, 1), tint=(236, 242, 252))
+
+    # ---------- other elements (own colours per pixel) ----------
+    def compose(self, rgb, a):
+        return Image.fromarray(np.dstack([np.clip(rgb, 0, 255), np.clip(a, 0, 0.95) * 255]).astype(np.uint8), "RGBA")
+
+    def style_rain(self):
+        w = np.clip(self.edges(left=0.30, right=0.30, top=0.42, bottom=0.30, ragged=0.9, power=0.9) * 1.1 + 0.08, 0, 1)
+        rim, body, belly, glint = (Image.new("L", (W, H)) for _ in range(4))
+        dr, db, dbe, dg = (ImageDraw.Draw(i) for i in (rim, body, belly, glint))
+        trails = Image.new("L", (W, H)); dt = ImageDraw.Draw(trails)
+        for x, y, _ in self.seeds(5200, w):
+            r = self.r.choice([2, 3, 3, 4, 5, 6, 8, 11, 15]) * (0.6 + 0.6 * w[int(y), int(x)])
+            rx, ry = r * 0.92, r * 1.08
+            box = (x - rx, y - ry, x + rx, y + ry)
+            dr.ellipse(box, fill=255)
+            db.ellipse((x - rx * 0.78, y - ry * 0.78, x + rx * 0.78, y + ry * 0.78), fill=255)
+            dbe.ellipse((x - rx * 0.6, y + ry * 0.05, x + rx * 0.6, y + ry * 0.7), fill=255)      # refracted light, low
+            dg.ellipse((x - rx * 0.55, y - ry * 0.62, x - rx * 0.15, y - ry * 0.3), fill=255)     # glint, top-left
+            if r > 9 and self.r.random() < 0.25:                                                  # it ran down
+                L = self.r.uniform(60, 300); pts = [(x, y)]
+                for _ in range(16):
+                    pts.append((pts[-1][0] + self.r.uniform(-2.5, 2.5), pts[-1][1] + L / 16))
+                dt.line(pts, fill=255, width=int(r * 0.7), joint="curve")
+        R, B, BE, G, T = (self.blur(i, b) for i, b in ((rim, 0.8), (body, 1.0), (belly, 1.6), (glint, 0.6), (trails, 1.5)))
+        ring = np.clip(R - B, 0, 1)
+        rgb = np.zeros((H, W, 3), np.float32)
+        light = np.clip(BE * 0.8 + G, 0, 1)
+        for c, (dark, lit) in enumerate(((22, 245), (30, 250), (44, 255))):
+            rgb[..., c] = dark * (1 - light) + lit * light
+        a = 0.55 * ring + 0.10 * B + 0.55 * BE + 0.85 * G + 0.18 * T
+        return self.compose(rgb, a)
+
+    def style_embers(self):
+        y, x = np.mgrid[0:H, 0:W].astype(np.float32)
+        # flame tongues: noise stretched upward, strongest at the bottom edge and corners
+        tongues = np.asarray(Image.fromarray((self.n.random((10, 60)) * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC), np.float32) / 255
+        height = (0.10 + 0.16 * tongues) * H
+        corner = np.clip(1 - np.minimum(x, W - x) / (W * 0.10), 0, 1) * 0.12 * H
+        heat = np.clip(1 - (H - y) / (height + corner), 0, 1) ** 1.8
+        heat = np.maximum(heat, 0.35 * np.clip(1 - np.minimum(x, W - x) / (W * 0.05), 0, 1) * np.clip((y - H * 0.5) / (H * 0.5), 0, 1))
+        flick = self.noise(12, 3)
+        heat = heat * (0.75 + 0.35 * flick)
+        sparks = Image.new("L", (W, H)); d = ImageDraw.Draw(sparks)
+        for _ in range(520):
+            sx = self.r.uniform(0, W); sy = H - self.r.uniform(0, H * 0.22) ** 1.0
+            L = self.r.uniform(60, 520) * (1 - (H - sy) / H)
+            ang = -math.pi / 2 + self.r.uniform(-0.8, 0.8); curl = self.r.uniform(-0.16, 0.16)
+            pts = [(sx, sy)]
+            for i in range(28):
+                ang += curl + self.r.uniform(-0.12, 0.12); curl *= -1 if self.r.random() < 0.12 else 1
+                pts.append((pts[-1][0] + math.cos(ang) * L / 28, pts[-1][1] + math.sin(ang) * L / 28))
+            d.line(pts, fill=int(self.r.uniform(170, 255)), width=self.r.choice([2, 2, 3]), joint="curve")
+        sp, glow = self.blur(sparks, 0.6), self.blur(sparks, 5)
+        rgb = np.zeros((H, W, 3), np.float32)
+        hot = np.clip(heat * 1.3, 0, 1)
+        rgb[..., 0] = 255
+        rgb[..., 1] = 45 + 120 * hot ** 1.5 + 150 * sp
+        rgb[..., 2] = 12 + 40 * hot ** 4 + 110 * sp
+        a = 0.82 * heat + 1.0 * sp + 0.55 * glow
+        return self.compose(rgb, a)
+
+    def ivy_leaf(self, size, shade, rot):
+        """One ivy leaf (5 points, heart base) with a darker vein, as an RGBA patch."""
+        S = int(size * 2.4); im = Image.new("RGBA", (S, S)); d = ImageDraw.Draw(im)
+        c = S / 2
+        pts = []
+        for ang, rad in ((-90, 1.0), (-35, 0.55), (-10, 0.72), (30, 0.45), (75, 0.5), (90, 0.18),
+                         (105, 0.5), (150, 0.45), (190, 0.72), (215, 0.55)):
+            a = math.radians(ang); rr = rad * size * self.r.uniform(0.9, 1.1)
+            pts.append((c + math.cos(a) * rr, c + math.sin(a) * rr))
+        g = [int(v * shade) for v in (70, 140, 60)]
+        d.polygon(pts, fill=(*g, 245))
+        dark = tuple(int(v * 0.6) for v in g)
+        for ang in (-90, -10, 190):
+            a = math.radians(ang)
+            d.line((c, c + size * 0.12, c + math.cos(a) * size * 0.7, c + math.sin(a) * size * 0.7), fill=(*dark, 255), width=max(1, int(size / 14)))
+        hl = tuple(min(255, int(v * 1.35)) for v in g)
+        d.polygon([(c, c), pts[0], pts[1], pts[2]], fill=(*hl, 120))
+        return im.rotate(rot, resample=Image.BICUBIC)
+
+    def style_ivy(self):
+        canvas = Image.new("RGBA", (W, H))
+        stems = ImageDraw.Draw(canvas)
+        starts = [(0, H, -70), (W, H, -110), (0, H * 0.12, 20), (W, H * 0.15, 160), (0, H * 0.55, -40), (W, H * 0.6, -140)]
+        leaves = []
+        for sx, sy, base in starts:
+            for _ in range(3):
+                x, y, ang = sx, sy, math.radians(base + self.r.uniform(-25, 25))
+                length = self.r.uniform(500, 1400); pts = [(x, y)]
+                for i in range(int(length / 12)):
+                    ang += self.r.uniform(-0.12, 0.12)
+                    # keep vines hugging the edges
+                    # steer back towards the nearest side edge once the vine strays inward
+                    if 0.10 * W < x < 0.90 * W:
+                        target = math.pi if x < W / 2 else 0.0
+                        diff = (target - ang + math.pi) % (2 * math.pi) - math.pi
+                        ang += 0.18 * diff
+                    if y < 0.04 * H or y > 0.98 * H:
+                        ang = -ang
+                    x += math.cos(ang) * 12; y += math.sin(ang) * 12
+                    pts.append((x, y))
+                    if i % 3 == 0 and self.r.random() < 0.85:
+                        leaves.append((x, y, self.r.uniform(30, 64) * (1 - 0.6 * i / (length / 12)) + 14))
+                stems.line(pts, fill=(78, 92, 52, 230), width=4, joint="curve")
+        for x, y, sz in sorted(leaves, key=lambda l: -l[2]):                    # big leaves underneath
+            leaf = self.ivy_leaf(sz, self.r.uniform(0.6, 1.25), self.r.uniform(0, 360))
+            canvas.alpha_composite(leaf, (int(x - leaf.width / 2), int(y - leaf.height / 2)))
+        shadow = canvas.split()[3].filter(ImageFilter.GaussianBlur(10)).point(lambda v: int(v * 0.35))
+        out = Image.new("RGBA", (W, H)); out.putalpha(shadow)
+        out.alpha_composite(canvas)
+        return out.filter(ImageFilter.GaussianBlur(0.5))
+
+    def petal(self, size, rot):
+        S = int(size * 2.2); im = Image.new("RGBA", (S, S)); d = ImageDraw.Draw(im)
+        c = S / 2
+        d.ellipse((c - size * 0.45, c - size, c + size * 0.45, c + size * 0.6), fill=(255, 176, 200, 235))
+        d.ellipse((c - size * 0.25, c - size * 0.85, c + size * 0.25, c + size * 0.1), fill=(255, 214, 228, 200))
+        d.polygon([(c - size * 0.18, c - size * 1.02), (c, c - size * 0.72), (c + size * 0.18, c - size * 1.02)], fill=(0, 0, 0, 0))
+        im = im.filter(ImageFilter.GaussianBlur(size / 18))
+        return im.rotate(rot, resample=Image.BICUBIC)
+
+    def style_petals(self):
+        canvas = Image.new("RGBA", (W, H))
+        streaks = Image.new("L", (W, H)); ds = ImageDraw.Draw(streaks)
+        for _ in range(40):                                                    # soft wind lines
+            x, y = self.r.uniform(-200, W * 0.6), self.r.uniform(0, H * 0.5)
+            pts = [(x, y)]; ang = self.r.uniform(0.05, 0.35)
+            for _ in range(30):
+                ang += self.r.uniform(-0.03, 0.04); pts.append((pts[-1][0] + 40 * math.cos(ang), pts[-1][1] + 40 * math.sin(ang)))
+            ds.line(pts, fill=int(self.r.uniform(60, 140)), width=2, joint="curve")
+        st = self.blur(streaks, 2.5)
+        y, x = np.mgrid[0:H, 0:W].astype(np.float32)
+        fade = np.clip(1 - y / (H * 0.65), 0, 1) * np.clip(np.minimum(x, W - x) / (W * 0.04), 0, 1) ** 0
+        wa = (st * fade * 0.35 * 255).astype(np.uint8)
+        wind = Image.fromarray(np.dstack([np.full((H, W), 255, np.uint8)] * 3 + [wa]), "RGBA")
+        canvas.alpha_composite(wind)
+        w = self.edges(left=0.25, right=0.25, top=0.45, bottom=0.10, ragged=0.9, power=1.0)
+        for x0, y0, _ in self.seeds(340, w):
+            p = self.petal(self.r.uniform(9, 24), self.r.uniform(0, 360))
+            canvas.alpha_composite(p, (int(x0 - p.width / 2), int(y0 - p.height / 2)))
+        return canvas
+
+    def bolt(self, d, x1, y1, x2, y2, disp, width, depth):
+        if depth == 0:
+            d.line((x1, y1, x2, y2), fill=255, width=width); return
+        mx, my = (x1 + x2) / 2 + self.r.uniform(-disp, disp), (y1 + y2) / 2 + self.r.uniform(-disp, disp)
+        self.bolt(d, x1, y1, mx, my, disp / 2, width, depth - 1)
+        self.bolt(d, mx, my, x2, y2, disp / 2, width, depth - 1)
+        if depth > 3 and self.r.random() < 0.3:                                # side branch
+            ang = math.atan2(y2 - y1, x2 - x1) + self.r.uniform(-0.9, 0.9); L = math.hypot(x2 - x1, y2 - y1) * 0.5
+            self.bolt(d, mx, my, mx + math.cos(ang) * L, my + math.sin(ang) * L, disp / 2, max(1, width - 1), depth - 2)
+
+    def style_lightning(self):
+        core = Image.new("L", (W, H)); d = ImageDraw.Draw(core)
+        w = self.edges(left=0.08, right=0.08, top=0.10, bottom=0.08, ragged=0.6, power=2.0)
+        for x, y, ang in self.seeds(26, w, spread=0.8):
+            L = self.r.uniform(160, 520)
+            self.bolt(d, x, y, x + math.cos(ang) * L, y + math.sin(ang) * L, L / 3, self.r.choice([2, 3]), 7)
+        c, g1, g2 = self.blur(core, 0.7), self.blur(core, 6), self.blur(core, 28)
+        edge = self.blur(Image.fromarray((w * 255).astype(np.uint8)), 30)
+        rgb = np.zeros((H, W, 3), np.float32)
+        rgb[..., 0] = 170 + 85 * c; rgb[..., 1] = 140 + 115 * c; rgb[..., 2] = 255
+        a = 0.95 * c + 0.55 * g1 + 0.35 * g2 + 0.22 * edge
+        return self.compose(rgb, a)
 
 
 def draw(style, seed):

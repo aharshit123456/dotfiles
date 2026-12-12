@@ -167,7 +167,7 @@ def slack(a):
     _write(os.path.join(CACHE, "slack-theme.txt"), theme + "\n")
 
 
-def vesktop(a):
+def vesktop(a, wallpaper=None):
     """Vencord theme for Vesktop (Discord). Vencord live-reloads files in its themes folder."""
     d = f"{HOME}/Library/Application Support/vesktop/themes"
     if not os.path.isdir(d):
@@ -244,15 +244,59 @@ code {{ color: var(--sakura-accent); }}
 /* calmer chrome: no Nitro / gift clutter in the chat bar */
 [aria-label="Send a gift"], [class*="giftButton"], button[aria-label*="Boost"] {{ display: none !important; }}
 """
+    # faint wallpaper behind the chat: darkened + blurred ONCE here, so Discord does no live blur
+    bg_rule = ""
+    if wallpaper and "/private/" not in wallpaper and os.path.exists(wallpaper):
+        try:
+            import base64, io
+            from PIL import Image, ImageEnhance, ImageFilter
+            im = Image.open(wallpaper).convert("RGB")
+            im.thumbnail((1280, 1280))
+            im = im.filter(ImageFilter.GaussianBlur(6))
+            im = ImageEnhance.Brightness(im).enhance(0.35)
+            buf = io.BytesIO(); im.save(buf, "JPEG", quality=70, optimize=True)
+            uri = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+            bg_rule = (
+                '[class*="chatContent"], [class*="chat_"] > [class*="content"] {\n'
+                f'  background: linear-gradient(rgba(18,10,28,0.72), rgba(18,10,28,0.86)), url("{uri}") center / cover no-repeat fixed !important;\n'
+                '}\n'
+                '[class*="chatContent"] [class*="messagesWrapper"], [class*="chatContent"] form,'
+                ' [class*="chatContent"] [class*="scroller"] { background: transparent !important; }\n')
+        except Exception:
+            bg_rule = ""
+    css += """
+/* softer message cards */
+li[class*="messageListItem"] > div[class*="message"] {
+  margin: 2px 12px; border-radius: 10px; transition: background 120ms ease;
+}
+li[class*="messageListItem"] > div[class*="message"]:hover { background: rgba(255, 255, 255, 0.035) !important; }
+[class*="mentioned"] { background: var(--sakura-accent-soft) !important; border-radius: 10px; }
+[class*="mentioned"]::before { background: var(--sakura-accent) !important; border-radius: 2px; }
+
+/* your own messages get an accent edge (needs the ThemeAttributes plugin) */
+[data-is-self="true"] > div[class*="message"], li[data-is-self="true"] > div {
+  background: linear-gradient(90deg, var(--sakura-accent-soft), transparent 60%) !important;
+  box-shadow: inset 2px 0 0 var(--sakura-accent);
+}
+
+/* rounder inputs, popouts and embeds */
+[class*="channelTextArea"] > [class*="scrollableContainer"], [class*="channelTextArea"] { border-radius: 12px !important; }
+[class*="embedFull"], [class*="userPopout"], [class*="menu_"] { border-radius: 12px !important; }
+[class*="embedFull"] { border-left-color: var(--sakura-accent) !important; background: rgba(34, 20, 58, 0.85) !important; }
+""" + bg_rule
     _write(os.path.join(d, "sakura-night.theme.css"), css)
 
 
 def apply(accent, wallpaper=None):
-    for step in (btop, cava, glow, borders, slack, vesktop):
+    for step in (btop, cava, glow, borders, slack):
         try:
             step(accent)
         except Exception as e:
             print(f"sakura_apps: {step.__name__}: {e}", file=sys.stderr)
+    try:
+        vesktop(accent, wallpaper)
+    except Exception as e:
+        print(f"sakura_apps: vesktop: {e}", file=sys.stderr)
     try:
         fastfetch(accent, wallpaper)
     except Exception as e:

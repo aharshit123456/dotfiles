@@ -3,7 +3,7 @@
 import { css, run, React } from "uebersicht";
 
 // Reads ~/.cache/sakura-widgets/spotify-now.txt, kept fresh by the spotify-listen helper (no polling of Spotify here).
-export const command = "cat $HOME/.cache/sakura-widgets/wall-theme.json 2>/dev/null || echo '{}'; echo '@@@'; cat $HOME/.cache/sakura-widgets/spotify-now.txt 2>/dev/null";
+export const command = "cat $HOME/.cache/sakura-widgets/wall-theme.json 2>/dev/null || echo '{}'; echo '@@@'; cat $HOME/.cache/sakura-widgets/spotify-now.txt 2>/dev/null; echo; echo '@@W'; cat $HOME/.cache/sakura-widgets/now-watching.json 2>/dev/null";
 export const refreshFrequency = 2000;
 
 // --- shared: wallpaper-aware colours (written by ~/.config/sakura-widgets/theme-sync.py) ---
@@ -91,9 +91,14 @@ const Player = ({ th, f }) => {
   );
 };
 
+// shares its spot with watching.jsx: anime wins while an episode plays, or when Spotify isn't playing
 export const render = ({ output }) => {
-  const [th, out] = split(output);
+  const [th, rest] = split(output);
+  const j = (rest || "").indexOf("@@W");
+  const out = (j >= 0 ? rest.slice(0, j) : rest).trim();
+  let w = {}; try { w = JSON.parse(j >= 0 ? rest.slice(j + 3).trim() || "{}" : "{}"); } catch (e) {}
   const f = (out || "").split("\t");
   if (f.length < 9) return null;                                   // Spotify closed / stopped
+  if (w.show && (w.state === "playing" || f[1] !== "playing")) return null;   // anime card has the spot
   return <Player th={th} f={f} />;
 };

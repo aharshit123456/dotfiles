@@ -2,7 +2,7 @@
 // Fed by ~/.config/sakura-widgets/anime-rpc.py (same rules as the Discord status). Hidden when nothing is on.
 import { css, React } from "uebersicht";
 
-export const command = "cat $HOME/.cache/sakura-widgets/wall-theme.json 2>/dev/null || echo '{}'; echo '@@@'; cat $HOME/.cache/sakura-widgets/now-watching.json 2>/dev/null";
+export const command = "cat $HOME/.cache/sakura-widgets/wall-theme.json 2>/dev/null || echo '{}'; echo '@@@'; cat $HOME/.cache/sakura-widgets/now-watching.json 2>/dev/null; echo; echo '@@S'; cat $HOME/.cache/sakura-widgets/spotify-now.txt 2>/dev/null";
 export const refreshFrequency = 5000;
 
 // --- shared: wallpaper-aware colours (written by ~/.config/sakura-widgets/theme-sync.py) ---
@@ -35,7 +35,7 @@ const mmss = (s) => {
 };
 
 export const className = css`
-  left: calc(50% - 160px); bottom: 246px; font-family: -apple-system, sans-serif; color: #f3ecff;
+  left: calc(50% - 160px); bottom: 152px; font-family: -apple-system, sans-serif; color: #f3ecff;
   -webkit-user-select: none; user-select: none; cursor: default;
   img { -webkit-user-drag: none; pointer-events: none; }
   .root { position: relative; cursor: grab; display: flex; gap: 12px; align-items: center; width: 320px; }
@@ -67,7 +67,7 @@ const Watching = ({ th, w }) => {
   const len = Number(w.len) || 0;
   const pos = Math.min(len || 1e9, (Number(w.pos) || 0) + (playing ? Math.max(0, Date.now() - Number(w.at)) / 1000 : 0));
   return (
-    <div className={`root halo ${playing ? "" : "paused"}`} {...drag("sakura-pos-watching", vars(th, "spotify"))}>
+    <div className={`root halo ${playing ? "" : "paused"}`} {...drag("sakura-pos4-spotify", vars(th, "spotify"))}>
       {w.poster ? <img className="poster" src={w.poster} /> : null}
       <div className="info">
         <div className="head"><b>{playing ? "now watching" : "paused"}</b></div>
@@ -85,9 +85,15 @@ const Watching = ({ th, w }) => {
   );
 };
 
+// shares the Spotify spot (same position, same drag memory): shows while an episode plays,
+// or when paused and Spotify isn't playing
 export const render = ({ output }) => {
-  const [th, out] = split(output);
-  let w = {}; try { w = JSON.parse(out || "{}"); } catch (e) {}
+  const [th, rest] = split(output);
+  const j = (rest || "").indexOf("@@S");
+  let w = {}; try { w = JSON.parse((j >= 0 ? rest.slice(0, j) : rest).trim() || "{}"); } catch (e) {}
+  const sp = (j >= 0 ? rest.slice(j + 3).trim() : "").split("\t");
+  const spotifyPlaying = sp.length >= 9 && sp[1] === "playing";
   if (!w.show) return null;
+  if (w.state !== "playing" && spotifyPlaying) return null;        // music has the spot
   return <Watching th={th} w={w} />;
 };

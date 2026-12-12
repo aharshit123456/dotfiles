@@ -56,6 +56,37 @@ def private_tab_titles(bundle_id):
         return None
 
 
+URL_EP = re.compile(r"(?:^|[/_?&#.-])(?:ep|episode|e)[-_=/]?(\d{1,4})(?=$|[/?&#._-])", re.I)
+
+
+def tab_url(player, name):
+    """Address of the (normal-window) tab whose title matches what's playing; '' if none."""
+    if player not in CHROMIUM:
+        return ""
+    t = name.replace("\\", "\\\\").replace('"', '\\"')
+    script = (f'if application id "{player}" is running then\n'
+              f'  tell application id "{player}"\n'
+              f'    repeat with w in (every window whose mode is not "incognito")\n'
+              f'      repeat with tb in (tabs of w)\n'
+              f'        if title of tb is "{t}" then return URL of tb\n'
+              f'      end repeat\n'
+              f'    end repeat\n'
+              f'  end tell\n'
+              'end if')
+    try:
+        return subprocess.run(["osascript", "-e", script], capture_output=True, text=True, timeout=5).stdout.strip()
+    except Exception:
+        return ""
+
+
+def episode_from_url(url):
+    """Sites often leave a stale episode in the page title; the address is more reliable (…/ep-2)."""
+    from urllib.parse import urlsplit
+    u = urlsplit(url)
+    m = URL_EP.findall(u.path + "?" + u.query + "#" + u.fragment)
+    return int(m[-1]) if m else None
+
+
 def is_private(player, name, title):
     if player in NEVER:
         return True
@@ -165,6 +196,8 @@ def main():
         title, ep = parse(name) if name else (None, None)
         if title and is_private(player, name, title):
             title = None
+        if title:
+            ep = episode_from_url(tab_url(player, name)) or ep
         act, widget = None, {}
         if title:
             paused_since = (paused_since or time.time()) if status == "Paused" else None
@@ -198,6 +231,9 @@ if __name__ == "__main__":
         n = now_playing()
         t, e = parse(n[0]) if n[0] else (None, None)
         priv = is_private(n[4], n[0], t) if t else None
+        if t and not priv:
+            url_ep = episode_from_url(tab_url(n[4], n[0]))
+            e = url_ep or e
         print({"playing": n[0], "player": n[4], "status": n[1], "parsed_title": t, "episode": e,
                "private_skip": priv, "anilist": anilist(t) if t and not priv else None})
     else:

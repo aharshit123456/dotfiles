@@ -17,14 +17,14 @@
   },
   "heading": {
     "block_suffix": "\n",
-    "color": "#97baed",
+    "color": "#8adbf9",
     "bold": true
   },
   "h1": {
     "prefix": " ",
     "suffix": " ",
     "color": "#120a1c",
-    "background_color": "#97baed",
+    "background_color": "#8adbf9",
     "bold": true
   },
   "h2": {
@@ -74,7 +74,7 @@
     "underline": true
   },
   "link_text": {
-    "color": "#97baed",
+    "color": "#8adbf9",
     "bold": true
   },
   "image": {
@@ -88,7 +88,7 @@
   "code": {
     "prefix": " ",
     "suffix": " ",
-    "color": "#97baed",
+    "color": "#8adbf9",
     "background_color": "#22143a"
   },
   "code_block": {
@@ -103,7 +103,7 @@
         "italic": true
       },
       "keyword": {
-        "color": "#97baed"
+        "color": "#8adbf9"
       },
       "keyword_type": {
         "color": "#c9a0ff"
@@ -127,7 +127,7 @@
         "color": "#b79cc9"
       },
       "name_tag": {
-        "color": "#97baed"
+        "color": "#8adbf9"
       },
       "name_attribute": {
         "color": "#8ad8ff"

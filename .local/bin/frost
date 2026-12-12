@@ -1,0 +1,30 @@
+#!/bin/zsh
+# frost — frosted glass over the whole screen (click-through, hidden from screenshots/screen shares)
+#   frost on | off | toggle | status
+#   frost flakes on|off      falling ice particles (off by default: they cost redraws)
+#   frost strength 0.6       0.2 (faint) … 1.0 (full)      frost new [seed]  new pattern
+CONF=$HOME/.config/sakura-widgets/frost.conf
+BIN=$HOME/.local/bin/frost-overlay
+LOG=$HOME/.cache/sakura-widgets/frost.log
+[ -f $CONF ] || printf 'flakes=off\nstrength=0.6\n' > $CONF
+get() { grep "^$1=" $CONF | cut -d= -f2; }
+set_() { sed -i '' "s/^$1=.*/$1=$2/" $CONF; }
+running() { pgrep -xq frost-overlay; }
+start() {
+  local a=(--opacity $(get strength)); [ "$(get flakes)" = on ] && a+=(--flakes)
+  nohup $BIN "${a[@]}" >>$LOG 2>&1 &!
+  sleep 0.5; running && echo "❄ frost on ($(get strength), flakes $(get flakes))" || { echo "frost failed to start, see $LOG"; return 1; }
+}
+stop() { pkill -x frost-overlay; sleep 0.3; echo "frost off"; }
+case "$1" in
+  on)       running && echo "frost already on" || start ;;
+  off)      stop ;;
+  toggle)   running && stop || start ;;
+  status)   running && echo "on ($(get strength), flakes $(get flakes))" || echo off ;;
+  flakes)   set_ flakes ${2:-on}; running && { stop >/dev/null; start; } || echo "flakes $(get flakes) (applies on next 'frost on')" ;;
+  strength) set_ strength ${2:-0.6}; running && { stop >/dev/null; start; } || echo "strength $(get strength)" ;;
+  new)      /opt/homebrew/bin/python3 -I $HOME/.config/sakura-widgets/make-frost.py ${2:-$RANDOM} >/dev/null &&
+            osascript -e 'tell application id "tracesOf.Uebersicht" to refresh' &&
+            { running && { stop >/dev/null; start; } || echo "new frost pattern drawn"; } ;;
+  *)        sed -n '2,5p' $0 | sed 's/^# //' ;;
+esac

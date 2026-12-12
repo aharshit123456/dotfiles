@@ -17,7 +17,7 @@ ID_FILE = f"{HOME}/.config/sakura-widgets/anime-rpc.id"
 CACHE = f"{HOME}/.cache/sakura-widgets"
 POSTERS = f"{CACHE}/anime-rpc-anilist.json"
 OFF = f"{CACHE}/anime-rpc.off"
-POLL, PAUSE_CLEAR = 15, 600
+POLL, PAUSE_CLEAR = 10, 600
 
 EP_PATTERNS = [
     re.compile(r"^(?P<title>.+?)\s*(?:[-–|:]\s*)?(?:episode|ep\.?|e)\s*(?P<ep>\d{1,4})\b", re.I),
@@ -144,6 +144,17 @@ class RPC:
             self.sock = None
 
 
+WIDGET = f"{CACHE}/now-watching.json"
+
+
+def write_widget(state):
+    """Same privacy rules as Discord: the desktop widget only ever sees what Discord would."""
+    os.makedirs(CACHE, exist_ok=True)
+    tmp = WIDGET + ".tmp"
+    json.dump(state, open(tmp, "w"))
+    os.replace(tmp, WIDGET)
+
+
 def main():
     if not os.path.exists(ID_FILE):
         sys.exit(f"Put your Discord Application ID in {ID_FILE}")
@@ -154,7 +165,7 @@ def main():
         title, ep = parse(name) if name else (None, None)
         if title and is_private(player, name, title):
             title = None
-        act = None
+        act, widget = None, {}
         if title:
             paused_since = (paused_since or time.time()) if status == "Paused" else None
             if not (paused_since and time.time() - paused_since > PAUSE_CLEAR):
@@ -170,6 +181,10 @@ def main():
                     act["timestamps"] = {"start": start, "end": start + int(length / 1000)}
                 if info.get("url"):
                     act["buttons"] = [{"label": "AniList", "url": info["url"]}]
+                widget = {"at": int(time.time() * 1000), "state": "paused" if status == "Paused" else "playing",
+                          "show": show, "ep": ep, "total": total, "poster": info.get("poster") or "",
+                          "pos": pos / 1000 if pos else 0, "len": length / 1000 if length else 0}
+        write_widget(widget)
         key = json.dumps(act, sort_keys=True, default=str) if act else None
         key_cmp = re.sub(r'"timestamps": \{[^}]*\}', "", key) if key else None
         if key_cmp != shown:

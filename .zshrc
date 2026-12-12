@@ -43,6 +43,7 @@ if [[ -o interactive && -z "$CLAUDECODE" ]]; then
   alias md='glow'                                   # md README.md -> pretty markdown
   [[ "$TERM_PROGRAM" == ghostty && $SHLVL -le 1 ]] && fastfetch   # splash in new Ghostty windows
   alias bonsai="cbonsai -l -i -w 8 -t 0.04 -L 40 -M 6 -c '❀,✿,*,&' -k 175,95,218,137"   # sakura bonsai (no -m: the message box crashes cbonsai 1.4.2), keeps growing; q to quit
+  alias slacktheme='pbcopy < ~/.cache/sakura-widgets/slack-theme.txt && echo "Slack theme copied — paste it in Slack > Preferences > Themes"'
   alias keys='bat --paging=never --style=plain -l md ~/.config/SHORTCUTS.md'
 fi
 # <<< sakura shell <<<

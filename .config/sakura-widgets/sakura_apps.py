@@ -158,8 +158,17 @@ def borders(a):
         subprocess.run([exe, f"active_color=0xff{a[1:]}"], capture_output=True, timeout=5)  # live update
 
 
+def slack(a):
+    """Slack can't be themed from outside, so write the theme string for pasting.
+    Order: column bg, menu hover, active item, active item text, hover item, text,
+    active presence, mention badge, top nav bg, top nav text."""
+    theme = ",".join(["#170D24", "#22143A", a.upper(), "#120A1C", "#2A1A40",
+                      TEXT.upper(), MINT.upper(), a.upper(), "#120A1C", TEXT.upper()])
+    _write(os.path.join(CACHE, "slack-theme.txt"), theme + "\n")
+
+
 def apply(accent, wallpaper=None):
-    for step in (btop, cava, glow, borders):
+    for step in (btop, cava, glow, borders, slack):
         try:
             step(accent)
         except Exception as e:

@@ -12,6 +12,11 @@ let particleKind: String = {
     if let i = args.firstIndex(of: "--particles"), i + 1 < args.count { return args[i + 1] }
     return args.contains("--flakes") ? "snow" : "none"
 }()
+/// Cursor trail: sparkle | petals | embers | droplets | leaves | sparks | none
+let trailKind: String = {
+    if let i = args.firstIndex(of: "--trail"), i + 1 < args.count { return args[i + 1] }
+    return "none"
+}()
 let frostOpacity: Float = {
     if let i = args.firstIndex(of: "--opacity"), i + 1 < args.count, let v = Float(args[i + 1]) { return v }
     return 0.6                                   // lighter than the desktop widget so app text stays readable
@@ -72,8 +77,14 @@ func particleImage(_ kind: String) -> CGImage {
                                           : CGColor(red: 0.25, green: 0.45, blue: 0.2, alpha: 0.9))
         ctx.fill(CGRect(x: cw * 0.48, y: ch * 0.12, width: cw * 0.04, height: ch * 0.76))
     default:                                       // glowing speck: ice (white-blue) or ember (orange)
-        let inner = kind == "embers" ? CGColor(red: 1, green: 0.85, blue: 0.5, alpha: 1) : CGColor(red: 0.95, green: 0.98, blue: 1, alpha: 1)
-        let outer = kind == "embers" ? CGColor(red: 1, green: 0.35, blue: 0.05, alpha: 0) : CGColor(red: 0.8, green: 0.9, blue: 1, alpha: 0)
+        let (inner, outer): (CGColor, CGColor) = {
+            switch kind {
+            case "embers":   return (CGColor(red: 1, green: 0.85, blue: 0.5, alpha: 1), CGColor(red: 1, green: 0.35, blue: 0.05, alpha: 0))
+            case "droplets": return (CGColor(red: 0.85, green: 0.94, blue: 1, alpha: 1), CGColor(red: 0.45, green: 0.7, blue: 1, alpha: 0))
+            case "sparks":   return (CGColor(red: 1, green: 1, blue: 1, alpha: 1), CGColor(red: 0.7, green: 0.55, blue: 1, alpha: 0))
+            default:         return (CGColor(red: 0.95, green: 0.98, blue: 1, alpha: 1), CGColor(red: 0.8, green: 0.9, blue: 1, alpha: 0))
+            }
+        }()
         let g = CGGradient(colorsSpace: cs, colors: [inner, outer] as CFArray, locations: [0, 1])!
         ctx.drawRadialGradient(g, startCenter: CGPoint(x: cw / 2, y: ch / 2), startRadius: 0,
                                endCenter: CGPoint(x: cw / 2, y: ch / 2), endRadius: cw / 2, options: [])
@@ -113,6 +124,36 @@ func emitter(_ kind: String, in b: CGRect) -> CAEmitterLayer? {
     return em
 }
 
+/// Small burst emitter that sits at the cursor; switched on only while the mouse moves.
+func trailEmitter(_ kind: String) -> CAEmitterLayer? {
+    guard kind != "none" else { return nil }
+    let em = CAEmitterLayer(), c = CAEmitterCell()
+    em.emitterShape = .point
+    em.birthRate = 0                               // off until the mouse moves
+    c.contents = particleImage(kind == "sparkle" ? "snow" : kind)
+    c.emissionRange = 2 * .pi
+    c.lifetime = 1.1; c.lifetimeRange = 0.4
+    c.velocity = 22; c.velocityRange = 18
+    c.scale = 0.22; c.scaleRange = 0.12; c.scaleSpeed = -0.12
+    c.alphaSpeed = -0.9
+    c.birthRate = 45
+    switch kind {
+    case "petals", "leaves":
+        c.birthRate = 9; c.lifetime = 1.8; c.scale = kind == "petals" ? 0.42 : 0.5; c.yAcceleration = -60
+        c.spin = 2; c.spinRange = 4; c.alphaSpeed = -0.55
+    case "embers":
+        em.renderMode = .additive; c.yAcceleration = 45; c.birthRate = 35
+    case "droplets":
+        c.yAcceleration = -120; c.birthRate = 25; c.velocity = 10
+    case "sparks":
+        em.renderMode = .additive; c.velocity = 70; c.velocityRange = 50; c.lifetime = 0.35; c.birthRate = 60
+    default:                                       // sparkle (ice)
+        em.renderMode = .additive; c.yAcceleration = -15
+    }
+    em.emitterCells = [c]
+    return em
+}
+
 final class FrostWindow: NSWindow {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
@@ -123,6 +164,7 @@ final class Overlay {
     let frost = CALayer()
     let mask = CALayer()
     let screen: NSScreen
+    var trail: CAEmitterLayer?
 
     init(screen: NSScreen, texture: CGImage, hole: (CGFloat) -> CGImage, flake: CGImage) {
         self.screen = screen
@@ -158,6 +200,7 @@ final class Overlay {
         root.addSublayer(frost)
 
         if let em = emitter(particleKind, in: root.bounds) { root.addSublayer(em) }
+        if let t = trailEmitter(trailKind) { root.addSublayer(t); trail = t }   // not masked: stays visible
         window.orderFrontRegardless()
         frost.opacity = 0
         let fade = CABasicAnimation(keyPath: "opacity")         // "freezing over" when it starts
@@ -173,13 +216,20 @@ final class Overlay {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         mask.position = local
+        if let t = trail {
+            t.emitterPosition = local
+            t.birthRate = screen.frame.contains(p) ? 1 : 0
+        }
         CATransaction.commit()
     }
+
+    func stopTrail() { trail?.birthRate = 0 }
 }
 
 final class App: NSObject, NSApplicationDelegate {
     var overlays: [Overlay] = []
     var lastMove = Date.distantPast
+    var idle: Timer?
 
     func applicationDidFinishLaunching(_ n: Notification) {
         guard let src = NSImage(contentsOfFile: texturePath),
@@ -213,6 +263,10 @@ final class App: NSObject, NSApplicationDelegate {
         lastMove = now
         let p = NSEvent.mouseLocation
         for o in overlays { o.moveHole(to: p) }
+        idle?.invalidate()
+        idle = Timer.scheduledTimer(withTimeInterval: 0.12, repeats: false) { [weak self] _ in
+            self?.overlays.forEach { $0.stopTrail() }            // mouse stopped: no new particles
+        }
     }
 }
 

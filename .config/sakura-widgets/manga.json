@@ -1,12 +1,13 @@
 [
   {
     "title": "Vagabond",
-    "chapter": 1,
+    "chapter": 327,
     "total": 327,
     "id": "71feede2",
     "kind": "manga",
     "unit": "ch",
-    "status": "reading"
+    "status": "done",
+    "updated": 1797979635
   },
   {
     "title": "Monster",
@@ -25,10 +26,175 @@
     "unit": "p",
     "chapter": 180,
     "total": 620,
-    "status": "reading",
+    "status": "paused",
     "cover": "https://covers.openlibrary.org/b/id/11226648-S.jpg",
     "url": "https://openlibrary.org/works/OL166925W",
     "source_id": "openlibrary:/works/OL166925W",
-    "updated": 1796925799
+    "updated": 1797979636
+  },
+  {
+    "id": "be6ddfa6",
+    "title": "Aphorisms on Love and Hate",
+    "kind": "book",
+    "unit": "p",
+    "chapter": 0,
+    "total": 76,
+    "status": "queued",
+    "score": 0,
+    "updated": 1797979514
+  },
+  {
+    "id": "d8d54412",
+    "title": "The Tell-Tale Heart",
+    "kind": "book",
+    "unit": "p",
+    "chapter": 0,
+    "total": 76,
+    "status": "queued",
+    "score": 4.108,
+    "updated": 1797979514
+  },
+  {
+    "id": "431ac8e9",
+    "title": "The Yellow Wallpaper",
+    "kind": "book",
+    "unit": "p",
+    "chapter": 0,
+    "total": 76,
+    "status": "queued",
+    "score": 4.129,
+    "updated": 1797979514
+  },
+  {
+    "id": "943529c0",
+    "title": "The Meek One",
+    "kind": "book",
+    "unit": "p",
+    "chapter": 0,
+    "total": 76,
+    "status": "queued",
+    "score": 0,
+    "updated": 1797979514
+  },
+  {
+    "id": "0bcdb111",
+    "title": "Socrates' Defence",
+    "kind": "book",
+    "unit": "p",
+    "chapter": 0,
+    "total": 76,
+    "status": "queued",
+    "score": 3.857,
+    "updated": 1797979514
+  },
+  {
+    "id": "50103edb",
+    "title": "Antigone",
+    "kind": "book",
+    "unit": "p",
+    "chapter": 40,
+    "total": 76,
+    "status": "reading",
+    "score": 3.545,
+    "updated": 1797979728
+  },
+  {
+    "id": "f13a8c65",
+    "title": "The Life of a Stupid Man",
+    "kind": "book",
+    "unit": "p",
+    "chapter": 0,
+    "total": 76,
+    "status": "queued",
+    "score": 3.792,
+    "updated": 1797979514
+  },
+  {
+    "id": "83b9a488",
+    "title": "How Much Land Does a Man Need?",
+    "kind": "book",
+    "unit": "p",
+    "chapter": 0,
+    "total": 76,
+    "status": "queued",
+    "score": 3.818,
+    "updated": 1797979514
+  },
+  {
+    "id": "cbfc73e2",
+    "title": "The Dhammapada",
+    "kind": "book",
+    "unit": "p",
+    "chapter": 0,
+    "total": 76,
+    "status": "queued",
+    "score": 3.87,
+    "updated": 1797979514
+  },
+  {
+    "id": "7fd9abf1",
+    "title": "The Death of Ivan Ilyich",
+    "kind": "book",
+    "unit": "p",
+    "chapter": 0,
+    "total": 76,
+    "status": "queued",
+    "score": 0,
+    "updated": 1797979514
+  },
+  {
+    "id": "68b043de",
+    "title": "Why I Am So Clever",
+    "kind": "book",
+    "unit": "p",
+    "chapter": 0,
+    "total": 76,
+    "status": "queued",
+    "score": 0,
+    "updated": 1797979514
+  },
+  {
+    "id": "7bed912c",
+    "title": "Letters to a Young Poet",
+    "kind": "book",
+    "unit": "p",
+    "chapter": 0,
+    "total": 76,
+    "status": "queued",
+    "score": 4.019,
+    "updated": 1797979514
+  },
+  {
+    "id": "77d45d55",
+    "title": "The Book of Tea",
+    "kind": "book",
+    "unit": "p",
+    "chapter": 0,
+    "total": 76,
+    "status": "queued",
+    "score": 4.029,
+    "updated": 1797979514
+  },
+  {
+    "id": "b1d64664",
+    "title": "White Nights",
+    "kind": "book",
+    "unit": "p",
+    "chapter": 0,
+    "total": 76,
+    "status": "queued",
+    "score": 4.0,
+    "updated": 1797979514
+  },
+  {
+    "id": "33fe7edf",
+    "title": "Only Dull People Are Brilliant at Breakfast",
+    "kind": "book",
+    "unit": "p",
+    "chapter": 0,
+    "total": 76,
+    "status": "queued",
+    "score": 3.852,
+    "updated": 1797979514
   }
 ]

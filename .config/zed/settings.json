@@ -3,6 +3,7 @@
 // Previous settings: settings.backup-2026-12-08.json
 // Zen keys (see keymap.json): cmd-k z = hide/show all panels, cmd-k shift-z = centered layout.
 {
+  "proxy": "",
   "base_keymap": "VSCode",
 
   // ── Look ──────────────────────────────────────────────
@@ -55,6 +56,12 @@
   "outline_panel": { "dock": "left" },
   "git_panel": { "dock": "left" },
   "agent": {
+    "default_profile": "ask",
+    "default_model": {
+      "provider": "amazon-bedrock",
+      "model": "amazon.nova-2-lite-v1:0",
+      "enable_thinking": false
+    },
     "dock": "right",
     "default_width": 460
   },
@@ -118,7 +125,15 @@
     "YAML": { "inlay_hints": { "enabled": true } },
     "Dart": { "tab_size": 2 },
     "TypeScript": { "tab_size": 2 },
-    "TSX": { "tab_size": 2 }
+    "TSX": { "tab_size": 2 },
+    "C++": {
+          "format_on_save": "on",
+          "formatter": "language_server"
+        },
+    "C": {
+      "format_on_save": "on",
+      "formatter": "language_server"
+    }
   },
   "lsp": {
     "basedpyright": {
@@ -136,5 +151,17 @@
       },
       "type": "registry"
     }
+  },
+
+  "edit_predictions": {
+    "provider": "ollama",
+    "ollama": {
+      "api_url": "http://localhost:11434",
+      "model": "qwen2.5-coder:1.5b-base",
+      "prompt_format": "infer",
+      "max_output_tokens": 64
+    },
+    // "edit_predictions": {
+    //   "provider": "zed",
   }
 }

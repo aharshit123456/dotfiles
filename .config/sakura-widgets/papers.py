@@ -1,5 +1,6 @@
 """Trending AI/ML papers for the Sakura 'papers' widget (Hugging Face Daily Papers, ranked by upvotes).
 config.json:  "papers_count": 5, "papers_days": 3, "papers_keywords": ["agent", "speech"]  (keywords optional)
+The window counts back from the newest published batch, so quiet weekends don't empty it.
 Hits the API at most once an hour; falls back to the last good result offline."""
 import json, os, time, urllib.request
 from datetime import datetime, timedelta, timezone
@@ -25,7 +26,10 @@ def main():
         req = urllib.request.Request("https://huggingface.co/api/daily_papers?limit=100",
                                      headers={"User-Agent": "sakura-desktop-widget"})
         data = json.load(urllib.request.urlopen(req, timeout=15))
-        cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+        newest = max((datetime.fromisoformat(d["publishedAt"].replace("Z", "+00:00")) for d in data),
+                     default=datetime.now(timezone.utc))
+        # HF skips weekends/holidays: count the window back from the newest batch, not from now
+        cutoff = min(datetime.now(timezone.utc), newest) - timedelta(days=days)
         items = []
         for d in data:
             p = d["paper"]

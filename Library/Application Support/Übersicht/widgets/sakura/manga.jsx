@@ -1,6 +1,8 @@
 // 📖 Reading · Today: two tabs, both interactive.
 //   reading  manga / light novels / books. "+" searches AniList + Open Library as you type (scroll for more);
 //            click an entry to change progress (− / + / type a number), status, or remove it.
+//            "+" also takes a pasted list (queue). Finishing a book asks what comes next, best rated first.
+//            "find new books" looks for combo sets on Blinkit, Zepto, then Amazon (books.py).
 //   today    daily habits. Click a habit (or its dots) to mark progress; 🔥 = days in a row; "+" adds one, ✎ edits.
 //            Each habit shows its next reminder time (amber = due). Reminders pop up centre-screen via
 //            ~/.local/bin/sakura-popup, sent by launchd com.sakura.habit-reminders every 5 min.
@@ -13,7 +15,7 @@ export const refreshFrequency = 30000;
 
 // ---------- state ----------
 const savedTab = () => { try { return Number(localStorage.getItem("sakura-shelf-tab")) || 0; } catch (e) { return 0; } };
-export const initialState = { th: {}, data: null, tab: savedTab(), open: null, modal: null, q: "", results: [], page: 0, more: false, loading: false, hLabel: "", hTarget: 1, hTimes: [], hEdit: null };
+export const initialState = { th: {}, data: null, tab: savedTab(), open: null, modal: null, q: "", results: [], page: 0, more: false, loading: false, hLabel: "", hTarget: 1, hTimes: [], hDays: [], hEdit: null, bulk: "", queueOpen: false, saving: false, showDone: false };
 
 const parse = (out) => { try { return JSON.parse(out); } catch (e) { return null; } };
 export const updateState = (ev, s) => {
@@ -23,13 +25,14 @@ export const updateState = (ev, s) => {
       const th = parse(o.slice(0, i)) || s.th, data = parse(o.slice(i + 3)) || s.data;
       return { ...s, th, data };
     }
-    case "DATA": return ev.data ? { ...s, data: ev.data } : s;
+    case "DATA": return ev.data ? { ...s, data: ev.data, saving: false } : { ...s, saving: false };
+    case "PATCH": return { ...s, ...ev.patch };
     case "TAB": try { localStorage.setItem("sakura-shelf-tab", ev.tab); } catch (e) {} return { ...s, tab: ev.tab, open: null };
     case "OPEN": return { ...s, open: s.open === ev.id ? null : ev.id };
     case "MODAL": {
       const h = ev.edit;
-      return { ...s, modal: ev.modal, q: "", results: [], page: 0, more: false, loading: false,
-               hLabel: h ? h.label : "", hTarget: h ? h.target : 1, hTimes: h ? [...(h.remind || [])] : ["09:00"], hEdit: h ? h.id : null };
+      return { ...s, modal: ev.modal, bulk: "", q: "", results: [], page: 0, more: false, loading: false,
+               hLabel: h ? h.label : "", hTarget: h ? h.target : 1, hTimes: h ? [...(h.remind || [])] : ["09:00"], hDays: h ? [...(h.days || [])] : [], hEdit: h ? h.id : null };
     }
     case "Q": return { ...s, q: ev.q, ...(ev.q.trim() ? {} : { results: [], more: false, loading: false, page: 0 }) };
     case "LOADING": return { ...s, loading: true };
@@ -87,7 +90,8 @@ export const className = css`
   input { font: inherit; color: #fff; background: rgba(255, 255, 255, 0.08); border: 0; border-radius: 7px; outline: none; padding: 5px 8px;
           -webkit-user-select: text; user-select: text; }
   input:focus { background: rgba(255, 255, 255, 0.13); box-shadow: 0 0 0 1px var(--accent); }
-  .root { position: relative; cursor: grab; width: 290px; }
+  .root { position: relative; cursor: grab; width: 290px; box-sizing: content-box; padding: 9px 12px; margin: -9px -12px; border-radius: 14px;
+          background: rgba(18, 10, 28, 0.82); -webkit-backdrop-filter: blur(22px) saturate(1.2); box-shadow: 0 8px 26px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
   .halo:before { content: ""; position: absolute; inset: -30px -44px; z-index: -1; pointer-events: none;
                  background: rgba(18, 10, 28, var(--scrim));
                  -webkit-mask-image: linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent),
@@ -96,10 +100,13 @@ export const className = css`
   text-shadow: 0 0 1px rgba(18, 10, 28, 0.9), 0 1px 3px rgba(18, 10, 28, 0.75), 0 1px 12px rgba(18, 10, 28, 0.55);
 
   .head { display: flex; align-items: center; gap: 14px; font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; margin-bottom: 7px; }
-  .tab { cursor: pointer; opacity: 0.5; transition: opacity 0.2s; }
+  .tab { cursor: pointer; opacity: 0.75; transition: opacity 0.2s; }
   .tab:hover { opacity: 0.85; }
   .tab.on { opacity: 1; color: var(--accent); font-weight: 700; letter-spacing: 0.1em; }
   .tab small { margin-left: 5px; font-size: 9px; letter-spacing: 0.05em; opacity: 0.75; font-weight: 500; }
+  .quick { margin-left: auto; display: flex; gap: 4px; letter-spacing: 0; }
+  .quick button { font-size: 10px; padding: 1px 6px; }
+  .quick + .add { margin-left: -8px; }
   .add { margin-left: auto; width: 20px; height: 20px; padding: 0; border-radius: 50%; font-size: 14px; line-height: 20px; text-align: center; }
 
   .list { max-height: 116px; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
@@ -110,21 +117,35 @@ export const className = css`
   .item:hover, .item.open { background: rgba(255, 255, 255, 0.06); }
   .top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 11.5px; }
   .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .kind { font-size: 8.5px; opacity: 0.55; margin-left: 6px; letter-spacing: 0.06em; }
+  .kind { font-size: 9px; opacity: 0.75; margin-left: 6px; letter-spacing: 0.06em; }
   .ch { color: #fff; opacity: 0.8; white-space: nowrap; font-size: 10.5px; font-variant-numeric: tabular-nums; }
   .bar { height: 2px; margin-top: 5px; border-radius: 2px; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
   .fill { height: 100%; background: var(--accent); box-shadow: 0 0 8px var(--accent); transition: width 0.3s; }
-  .paused { opacity: 0.55; }
+  .paused { opacity: 0.8; }
+  .fin { font-size: 10px; opacity: 0.7; padding-top: 4px; cursor: pointer; }
   .done .fill { background: #8ff0d0; box-shadow: 0 0 8px #8ff0d0; }
   .done .ch { color: #8ff0d0; opacity: 1; }
   .ctl { display: flex; align-items: center; gap: 5px; margin-top: 7px; font-size: 10.5px; cursor: default; }
   .ctl input { width: 44px; padding: 2px 5px; text-align: center; font-variant-numeric: tabular-nums; }
   .ctl .of { opacity: 0.7; margin-right: 4px; }
-  .pill { font-size: 9.5px; padding: 2px 6px; opacity: 0.6; }
+  .pill { font-size: 9.5px; padding: 2px 6px; opacity: 0.8; }
   .pill.on { opacity: 1; background: rgba(255, 143, 199, 0.3); color: #fff; }
   .x { margin-left: auto; opacity: 0.6; }
   .x:hover { background: rgba(255, 107, 139, 0.35); opacity: 1; }
   .empty { font-size: 11px; opacity: 0.6; padding: 4px 0 8px; }
+
+  .next { max-height: 116px; overflow-y: auto; overscroll-behavior: contain; }
+  .next::-webkit-scrollbar { display: none; }
+  .refill { padding: 7px; border-radius: 9px; background: rgba(18, 10, 28, 0.55); display: flex; flex-wrap: wrap; gap: 5px; font-size: 10.5px; }
+  .refill .rh { width: 100%; }
+  .refill .top1 { background: var(--accent); color: #170d24; font-weight: 700; text-shadow: none; }
+  .refill .later { opacity: 0.6; }
+  .queue { margin-top: 4px; font-size: 11px; }
+  .qi { display: flex; gap: 5px; align-items: center; padding: 2px 0; }
+  .qi .t { flex: 1; min-width: 0; }
+  .qi button { padding: 0 6px; }
+  .bulk textarea { width: 100%; box-sizing: border-box; height: 74px; margin-top: 8px; resize: vertical; font: inherit; font-size: 12px; color: #fff;
+                   background: rgba(255, 255, 255, 0.08); border: 0; border-radius: 7px; outline: none; padding: 7px 9px; -webkit-user-select: text; user-select: text; }
 
   /* today */
   .habit { display: flex; align-items: center; gap: 8px; padding: 4px 5px; margin: 0 -5px; border-radius: 8px; font-size: 11.5px; cursor: pointer; }
@@ -140,6 +161,11 @@ export const className = css`
   .week { display: flex; gap: 2px; }
   .week i { width: 4px; height: 4px; border-radius: 1px; background: rgba(255, 255, 255, 0.15); }
   .week i.on { background: #8ff0d0; }
+  .week i.off { background: transparent; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18); }
+  .habit.rest { opacity: 0.45; }
+  .when.rest { opacity: 0.8; font-style: italic; }
+  .days { display: flex; gap: 3px; }
+  .days .pill { min-width: 22px; padding-left: 0; padding-right: 0; text-align: center; }
   .habit .rm { opacity: 0; padding: 0 5px; font-size: 10px; }
   .habit:hover .rm { opacity: 0.6; }
   .habit .rm:hover { opacity: 1; background: rgba(255, 107, 139, 0.35); }
@@ -194,9 +220,10 @@ const label = (m) => {
 };
 
 const Reading = ({ s, dispatch }) => {
-  const list = s.data.shelf;
-  if (!list.length) return <div className="empty">Nothing on the shelf yet. Press + to add something you're reading.</div>;
-  return list.map((m) => {
+  const list = s.data.shelf, queue = s.data.queue || [];
+  if (!list.length && !queue.length) return <div className="empty">Nothing on the shelf yet. Press + to add something you're reading.</div>;
+  const finished = list.filter((m) => m.status === "done").length;
+  const rows = list.filter((m) => s.showDone || m.status !== "done").map((m) => {
     const open = s.open === m.id, step = m.unit === "p" ? 10 : 1;
     const setCh = (v) => act(dispatch, `set ${m.id} chapter ${Math.max(0, Math.round(v))}`);
     return (
@@ -223,6 +250,38 @@ const Reading = ({ s, dispatch }) => {
       </div>
     );
   });
+  return [
+    ...rows,
+    finished > 0 && <div className="fin" key="_fin" {...noDrag} onClick={() => dispatch({ type: "PATCH", patch: { showDone: !s.showDone } })}>{s.showDone ? "▾ hide" : "▸"} {finished} finished</div>,
+  ];
+};
+
+// what takes a finished book's place, the queue, and the way to new books
+const Next = ({ s, dispatch }) => {
+  const queue = s.data.queue || [], done = s.data.refill;
+  const begin = (id) => (e) => { e.stopPropagation(); act(dispatch, `start ${id}`); };
+  return (
+    <div className="next" {...noDrag}>
+      {done && (
+        <div className="refill">
+          <div className="rh">Finished {done} 🌸 {queue.length ? "Start next?" : "Your queue is empty."}</div>
+          {queue.slice(0, 3).map((m, i) => <button key={m.id} className={i ? "" : "top1"} onClick={begin(m.id)}>{i ? "" : "★ "}{m.title}</button>)}
+          <button className="later" onClick={() => act(dispatch, "refill-skip")}>not now</button>
+        </div>
+      )}
+      {s.queueOpen && (
+        <div className="queue">
+          {queue.map((m) => (
+            <div className="qi" key={m.id}>
+              <span className="t">{m.title}</span>
+              <button title="start reading" onClick={begin(m.id)}>▶</button>
+              <button title="remove" onClick={() => act(dispatch, `remove ${m.id}`)}>×</button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 };
 
 // ---------- today tab ----------
@@ -230,16 +289,18 @@ const Today = ({ s, dispatch }) => {
   const hs = s.data.habits;
   if (!hs.length) return <div className="empty">No habits yet. Press + to add one.</div>;
   const set = (h, n) => act(dispatch, `habit-set ${h.id} ${n}`);
-  const total = hs.reduce((a, h) => a + h.target, 0), done = hs.reduce((a, h) => a + Math.min(h.count, h.target), 0);
+  const live = hs.filter((h) => !h.off);   // rest-day habits (e.g. office on Sunday) don't count today
+  const total = live.reduce((a, h) => a + h.target, 0) || 1, done = live.reduce((a, h) => a + Math.min(h.count, h.target), 0);
   return [
     <div className="daybar" key="_bar"><i style={{ width: `${(100 * done) / total}%` }} /></div>,
     ...hs.map((h) => {
       const full = h.count >= h.target;
       return (
-        <div className={`habit ${full ? "full" : ""}`} key={h.id} onClick={click(() => set(h, full ? 0 : h.count + 1))}>
+        <div className={`habit ${full ? "full" : ""} ${h.off && !full ? "rest" : ""}`} key={h.id} onClick={click(() => set(h, full ? 0 : h.count + 1))}>
           <span className="lbl">{h.label}</span>
-          {!full && (h.due || h.next) && <span className={`when ${h.due ? "due" : ""}`} title={h.due ? `reminder was at ${h.due}` : "next reminder"}>{h.due ? "⏰ " : ""}{h.due || h.next}</span>}
-          <span className="week" title="last 7 days">{h.week.map((w, n) => <i key={n} className={w ? "on" : ""} />)}</span>
+          {h.off && !full && <span className="when rest" title="not on today's schedule">rest day</span>}
+          {!full && !h.off && (h.due || h.next) && <span className={`when ${h.due ? "due" : ""}`} title={h.due ? `reminder was at ${h.due}` : "next reminder"}>{h.due ? "⏰ " : ""}{h.due || h.next}</span>}
+          <span className="week" title="last 7 days">{h.week.map((w, n) => <i key={n} className={w === null ? "off" : w ? "on" : ""} />)}</span>
           <span className="streak" title="days in a row">{h.streak ? `🔥${h.streak}` : ""}</span>
           <span className="dots" {...noDrag}>
             {Array.from({ length: h.target }, (_, n) => (
@@ -257,6 +318,44 @@ const Today = ({ s, dispatch }) => {
 
 // ---------- pop-ups ----------
 const sub = (r) => [r.author, r.year, r.total ? `${r.total} ${r.unit === "p" ? "pages" : r.unit === "vol" ? "vols" : "ch"}` : r.ongoing ? "ongoing" : null].filter(Boolean).join(" · ");
+
+const Recs = ({ s, dispatch }) => {
+  const r = s.data.recs || { items: [] };
+  const look = () => { dispatch({ type: "PATCH", patch: { data: { ...s.data, recs: { ...r, busy: true, error: null } } } }); act(dispatch, "recommend"); };
+  return (
+    <div className="modal" onMouseDown={(e) => e.stopPropagation()}>
+      <h3>new books · blinkit → zepto → amazon</h3>
+      <div className="row">
+        <span className="hint grow">{r.busy ? <span><span className="spin" />searching, about half a minute…</span> : r.error || (r.at ? `found ${new Date(r.at * 1000).toLocaleDateString()} · check the price in the store` : "Nothing searched yet.")}</span>
+        <button className="cta" disabled={r.busy} onClick={look}>{r.items.length ? "Search again" : "Find books"}</button>
+      </div>
+      <div className="results">
+        {r.items.map((x, n) => (
+          <div className="res" key={x.url}>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div className="rt"><span className="tag">{x.store}</span>{x.name}{x.price ? ` · ${x.price}` : ""}</div>
+              <div className="rs" title={x.books.join(", ")}>{x.books.join(" · ")}</div>
+            </div>
+            <button onClick={() => act(dispatch, `rec-open ${n}`)}>open</button>
+            <button disabled={!x.fresh} onClick={() => act(dispatch, `rec-queue ${n}`)}>{x.fresh ? "queue" : "queued ✓"}</button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const AddBulk = ({ s, dispatch }) => {
+  const close = () => dispatch({ type: "MODAL", modal: null });
+  const save = () => { if (!s.bulk.trim() || s.saving) return; dispatch({ type: "PATCH", patch: { saving: true, queueOpen: true } }); act(dispatch, `bulk '${b64(s.bulk)}'`); close(); };
+  return (
+    <div className="bulk">
+      <textarea placeholder="…or paste a list, one book per line" value={s.bulk} onChange={(e) => dispatch({ type: "PATCH", patch: { bulk: e.target.value } })}
+                onKeyDown={(e) => { if (e.key === "Escape") close(); if (e.key === "Enter" && e.metaKey) save(); }} />
+      <div className="row"><span className="grow" /><button className="cta" disabled={!s.bulk.trim()} onClick={save}>Add to next up</button></div>
+    </div>
+  );
+};
 
 const AddBook = ({ s, dispatch }) => {
   const close = () => dispatch({ type: "MODAL", modal: null });
@@ -284,6 +383,7 @@ const AddBook = ({ s, dispatch }) => {
           <div className="more">{s.loading ? <span><span className="spin" />loading more…</span> : s.more ? "scroll for more" : "that's everything"}</div>
         </div>
       )}
+      {!s.q.trim() && <AddBulk s={s} dispatch={dispatch} />}
     </div>
   );
 };
@@ -301,7 +401,7 @@ const AddHabit = ({ s, dispatch }) => {
   const setTarget = (n) => patch({ hTarget: n, hTimes: on ? (s.hTimes.length === n ? s.hTimes : spread(n)) : [] });
   const save = () => {
     if (!s.hLabel.trim()) return;
-    const spec = b64(JSON.stringify({ label: s.hLabel, target: s.hTarget, remind: s.hTimes.filter(Boolean) }));
+    const spec = b64(JSON.stringify({ label: s.hLabel, target: s.hTarget, remind: s.hTimes.filter(Boolean), days: s.hDays }));
     act(dispatch, s.hEdit ? `habit-update ${s.hEdit} '${spec}'` : `habit-add '${spec}'`);
     dispatch({ type: "TAB", tab: 1 }); close();
   };
@@ -316,6 +416,20 @@ const AddHabit = ({ s, dispatch }) => {
         {[1, 2, 3, 4, 5, 6].map((n) => (
           <button key={n} className={`pill ${s.hTarget === n ? "on" : ""}`} onClick={() => setTarget(n)}>{n}×</button>
         ))}
+      </div>
+      <div className="row">
+        <span className="rl">on</span>
+        <span className="days">
+          {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => {
+            const all = !s.hDays.length, picked = all || s.hDays.includes(i);
+            const toggle = () => {
+              const cur = all ? [0, 1, 2, 3, 4, 5, 6] : s.hDays;
+              const next = picked ? cur.filter((x) => x !== i) : [...cur, i].sort();
+              if (next.length) patch({ hDays: next.length === 7 ? [] : next });
+            };
+            return <button key={i} className={`pill ${picked ? "on" : ""}`} title={["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][i]} onClick={toggle}>{d}</button>;
+          })}
+        </span>
       </div>
       <div className="row">
         <span className="rl">remind me</span>
@@ -342,24 +456,32 @@ const AddHabit = ({ s, dispatch }) => {
 // ---------- widget ----------
 export const render = (s, dispatch) => {
   if (!s.data) return null;
-  const hs = s.data.habits, doneH = hs.filter((h) => h.count >= h.target).length;
+  const hs = s.data.habits, doneH = hs.filter((h) => !h.off && h.count >= h.target).length, liveH = hs.filter((h) => !h.off).length;
   const reading = s.data.shelf.filter((m) => m.status === "reading").length;
-  const tabs = [["reading", reading ? `${reading}` : ""], ["today", hs.length ? `${doneH}/${hs.length}` : ""]];
+  const tabs = [["reading", reading ? `${reading}` : ""], ["today", liveH ? `${doneH}/${liveH}` : ""]];
   return (
     <div>
-      <div className="root halo" {...drag("sakura-pos4-manga", vars(s.th, "manga"))}>
+      <div className="root" {...drag("sakura-pos4-manga", vars(s.th, "manga"))}>
         <div className="head">
           {tabs.map(([name, n], i) => (
             <span key={name} className={`tab ${s.tab === i ? "on" : ""}`} onClick={click(() => dispatch({ type: "TAB", tab: i }))}>{name}{n && <small>{n}</small>}</span>
           ))}
+          {s.tab === 0 && (
+            <span className="quick" {...noDrag}>
+              {(s.data.queue || []).length > 0 && <button title="next up" onClick={() => dispatch({ type: "PATCH", patch: { queueOpen: !s.queueOpen } })}>{s.queueOpen ? "▾" : "▸"} {s.data.queue.length}</button>}
+              <button title="find new books" onClick={() => dispatch({ type: "MODAL", modal: "recs" })}>✨</button>
+            </span>
+          )}
           <button className="add" title={s.tab === 0 ? "add a manga or book" : "add a habit"} {...noDrag}
                   onClick={() => dispatch({ type: "MODAL", modal: s.tab === 0 ? "book" : "habit" })}>+</button>
         </div>
-        <div className="list" key={s.tab}>{s.tab === 0 ? <Reading s={s} dispatch={dispatch} /> : <Today s={s} dispatch={dispatch} />}</div>
+        {s.tab === 0 && (s.data.refill || (s.queueOpen && (s.data.queue || []).length))
+          ? <Next s={s} dispatch={dispatch} />
+          : <div className="list" key={s.tab}>{s.tab === 0 ? <Reading s={s} dispatch={dispatch} /> : <Today s={s} dispatch={dispatch} />}</div>}
       </div>
       {s.modal && (
         <div className="backdrop" style={vars(s.th, "manga")} onMouseDown={() => dispatch({ type: "MODAL", modal: null })}>
-          {s.modal === "book" ? <AddBook s={s} dispatch={dispatch} /> : <AddHabit s={s} dispatch={dispatch} />}
+          {s.modal === "book" ? <AddBook s={s} dispatch={dispatch} /> : s.modal === "recs" ? <Recs s={s} dispatch={dispatch} /> : <AddHabit s={s} dispatch={dispatch} />}
         </div>
       )}
     </div>

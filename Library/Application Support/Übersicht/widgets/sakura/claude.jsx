@@ -75,7 +75,7 @@ export const render = ({ output }) => {
   if (!ss.length) return null;
   const busy = ss.filter((s) => s.state === "working").length;
   return (
-    <div className="root card halo" {...drag("sakura-pos4-claude", vars(th, "work"))}>
+    <div className="root card halo" {...drag("sakura-pos4-claude", vars(th, "claude"))}>
       <div className="head"><b>claude</b><span>{busy ? `${busy} working` : `${ss.length} open`}</span></div>
       {ss.slice(0, 4).map((s) => {
         const st = STATE[s.state] || STATE.idle;

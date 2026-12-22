@@ -23,6 +23,9 @@ EP_PATTERNS = [
     re.compile(r"^(?P<title>.+?)\s*(?:[-–|:]\s*)?(?:episode|ep\.?|e)\s*(?P<ep>\d{1,4})\b", re.I),
     re.compile(r"^(?:\[[^\]]*\]\s*)?(?P<title>.+?)\s+-\s+(?P<ep>\d{1,4})(?:v\d)?\s*(?:[\[(]|$)"),  # [Group] Show - 10 (1080p)
 ]
+# Streaming-site titles with no episode in them ("Watch Overgeared Anime Online | Anikoto"); the episode then
+# has to come from the tab's address (…/ep-11), otherwise nothing is shown.
+SITE_TITLE = re.compile(r"^watch\s+(?P<title>.+?)\s+(?:anime\s+)?(?:online|free|(?:eng(?:lish)?\s+)?(?:sub|dub)\b)", re.I)
 JUNK = re.compile(r"\b(watch|anime|online|free|sub(bed)?|dub(bed)?|english|eng|hd|full|stream(ing)?|in|for)\b", re.I)
 
 
@@ -109,6 +112,11 @@ def parse(name):
             title = re.sub(r"\s{2,}", " ", title).strip(" -–|:")
             if len(title) >= 2:
                 return title, int(m.group("ep"))
+    m = SITE_TITLE.search(name)
+    if m:
+        title = re.sub(r"\s{2,}", " ", JUNK.sub(" ", m.group("title"))).strip(" -–|:")
+        if len(title) >= 2:
+            return title, None                 # caller must find the episode in the URL
     return None, None
 
 
@@ -198,6 +206,8 @@ def main():
             title = None
         if title:
             ep = episode_from_url(tab_url(player, name)) or ep
+            if ep is None:                     # site-style title and no episode in the address: not an episode
+                title = None
         act, widget = None, {}
         if title:
             paused_since = (paused_since or time.time()) if status == "Paused" else None

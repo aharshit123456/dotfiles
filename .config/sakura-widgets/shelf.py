@@ -11,6 +11,10 @@ Commands (text arguments are base64 so nothing typed in the widget reaches the s
   set <id> chapter|total <n>     update progress (reaching the total marks it read)
   set <id> status reading|paused|done
   remove <id>
+  bulk <b64 text>                queue a pasted list, one book per line
+  start <id>                     move a queued book to reading
+  refill-skip                    dismiss the "what next?" card
+  recommend                      look for new book sets (background); rec-queue <n> / rec-open <n>
   habit-set <id> <count>         today's count for a habit (0..target)
   habit-add <b64 json>           {label, target, remind: ["HH:MM", ...]}
   habit-update <id> <b64 json>   same fields, any subset
@@ -28,6 +32,9 @@ import base64, json, os, subprocess, sys, time, urllib.parse, urllib.request, uu
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))  # -I drops the script's folder
+import books
+
 HOME = os.path.expanduser("~")
 SHELF = os.path.join(HOME, ".config/sakura-widgets/manga.json")
 HABITS = os.path.join(HOME, ".config/sakura-widgets/habits.json")
@@ -42,7 +49,7 @@ DEFAULT_HABITS = [{"id": "gym", "label": "gym", "target": 1, "remind": ["07:00"]
                   {"id": "office", "label": "office", "target": 1, "remind": ["09:30"]},
                   {"id": "skipping", "label": "skipping", "target": 1, "remind": ["18:30"]},
                   {"id": "protein", "label": "protein", "target": 3, "remind": ["09:00", "14:00", "20:00"]}]
-STATUS_ORDER = {"reading": 0, "paused": 1, "done": 2}
+STATUS_ORDER = {"reading": 0, "paused": 1, "done": 2, "queued": 3}
 
 
 def load(path, default):
@@ -88,6 +95,7 @@ def set_field(iid, field, value):
     for i in items:
         if i["id"] != iid:
             continue
+        before = i["status"]
         if field in ("chapter", "total"):
             n = None if value in ("", "null", "none") else max(0, int(float(value)))
             if field == "total" and n == 0:
@@ -102,6 +110,45 @@ def set_field(iid, field, value):
             if value == "done" and i["total"]:
                 i["chapter"] = i["total"]
         i["updated"] = int(time.time())
+        if i["status"] == "done" and before != "done":
+            for other in items:
+                other.pop("refill", None)
+            i["refill"] = True          # ask what takes its place
+        elif i["status"] != "done":
+            i.pop("refill", None)
+    save(SHELF, items)
+
+
+def queued(items):
+    """Queued books, best rated first; unrated ones keep the order they were added in."""
+    return sorted((i for i in items if i["status"] == "queued"), key=lambda i: -i.get("score", 0))
+
+
+def bulk(text):
+    items = shelf()
+    have = {books.norm(i["title"]) for i in items}
+    new = [b for b in books.parse_list(text) if books.norm(b["title"]) not in have]
+    for b, sc in zip(new, books.scores([b["title"] for b in new])):
+        items.append({"id": uuid.uuid4().hex[:8], "title": b["title"], "kind": "book", "unit": "p", "chapter": 0,
+                      "total": b["total"], "status": "queued", "score": sc, "updated": int(time.time())})
+    save(SHELF, items)
+
+
+def start_book(iid):
+    items = shelf()
+    if not any(i["id"] == iid and i["status"] == "queued" for i in items):
+        return
+    for i in items:
+        i.pop("refill", None)
+        if i["id"] == iid:
+            i["status"], i["updated"] = "reading", int(time.time())
+    save(SHELF, items)
+
+
+def refill_skip():
+    items = shelf()
+    for i in items:
+        i.pop("refill", None)
     save(SHELF, items)
 
 
@@ -189,22 +236,49 @@ def clean_times(ts, target):
     return sorted(set(out))[:target]
 
 
+WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+
+
+def clean_days(v):
+    """Weekdays a habit is on, as 0=Mon … 6=Sun; empty/missing = every day."""
+    out = set()
+    for d in v or []:
+        if isinstance(d, int) and 0 <= d <= 6:
+            out.add(d)
+        elif isinstance(d, str) and d[:3].lower() in WEEKDAYS:
+            out.add(WEEKDAYS.index(d[:3].lower()))
+    return sorted(out) if out and len(out) < 7 else []
+
+
 def habits_today():
     log, today, now = load(LOG, {}), date.today(), datetime.now().strftime("%H:%M")
     out = []
     for h in habits():
+        days = clean_days(h.get("days"))
+        is_on = lambda d: not days or d.weekday() in days
         done = lambda d: log.get(d.isoformat(), {}).get(h["id"], 0) >= h["target"]
         count = log.get(today.isoformat(), {}).get(h["id"], 0)
-        d, streak = (today if done(today) else today - timedelta(days=1)), 0
-        while done(d) and streak < 3650:
+        # streak: off days (e.g. office on Sunday) neither count nor break it
+        d, streak, guard = today, 0, 0
+        if not (is_on(d) and done(d)):
+            d -= timedelta(days=1)
+        while guard < 3650:
+            guard += 1
+            if not is_on(d):
+                d -= timedelta(days=1)
+                continue
+            if not done(d):
+                break
             streak, d = streak + 1, d - timedelta(days=1)
-        week = [done(today - timedelta(days=k)) for k in range(6, -1, -1)]
-        times = h.get("remind") or []
+        # week strip: True done, False missed, None = off day
+        week = [None if not is_on(today - timedelta(days=k)) else done(today - timedelta(days=k)) for k in range(6, -1, -1)]
+        off = not is_on(today)
+        times = [] if off else (h.get("remind") or [])
         # slot k is satisfied once more than k servings are logged
         due = [t for k, t in enumerate(times) if t <= now and count <= k]
         nxt = next((t for k, t in enumerate(times) if t > now and count <= k), None)
-        out.append({**h, "remind": times, "count": count, "streak": streak, "week": week,
-                    "due": due[-1] if due else None, "next": nxt})
+        out.append({**h, "days": days, "off": off, "remind": h.get("remind") or [], "count": count, "streak": streak,
+                    "week": week, "due": due[-1] if due else None, "next": nxt})
     return out
 
 
@@ -226,7 +300,8 @@ def habit_add(spec):
     while any(x["id"] == hid for x in h):
         hid += "_"
     target = max(1, min(12, int(spec.get("target", 1))))
-    h.append({"id": hid, "label": label, "target": target, "remind": clean_times(spec.get("remind"), target)})
+    h.append({"id": hid, "label": label, "target": target, "remind": clean_times(spec.get("remind"), target),
+              "days": clean_days(spec.get("days"))})
     save(HABITS, h)
 
 
@@ -241,6 +316,8 @@ def habit_update(hid, spec):
             x["target"] = max(1, min(12, int(spec["target"])))
         if "remind" in spec or "target" in spec:
             x["remind"] = clean_times(spec.get("remind", x.get("remind")), x["target"])
+        if "days" in spec:
+            x["days"] = clean_days(spec["days"])
     save(HABITS, h)
 
 
@@ -288,7 +365,7 @@ def remind(dry=False):
     hs = habits_today()
     due = []
     for h in hs:
-        if h["count"] >= h["target"]:
+        if h["count"] >= h["target"] or h["off"]:
             sent["snooze"].pop(h["id"], None)
             continue
         snoozed = sent["snooze"].get(h["id"])
@@ -297,7 +374,7 @@ def remind(dry=False):
                 sent["snooze"].pop(h["id"])
                 due.append(h)
             continue
-        for k, t in enumerate(h["remind"]):
+        for k, t in enumerate([] if h["off"] else h["remind"]):
             at = datetime.combine(date.today(), datetime.strptime(t, "%H:%M").time())
             key = f"{h['id']}@{t}"
             if at <= now < at + timedelta(seconds=LATE_OK) and key not in sent[today] and h["count"] <= k:
@@ -315,7 +392,7 @@ def remind(dry=False):
     if at and at <= now < at + timedelta(seconds=LATE_OK) and "summary" not in sent[today]:
         sent[today].append("summary")
         have = {i["id"] for i in items}
-        left = [h for h in hs if h["count"] < h["target"] and h["id"] not in have]
+        left = [h for h in hs if h["count"] < h["target"] and not h["off"] and h["id"] not in have]
         items += [{"id": h["id"], "label": h["label"], "count": h["count"], "target": h["target"],
                    "body": f"{h['count']} of {h['target']} today" if h["target"] > 1 else "not done yet today"} for h in left]
         if items:
@@ -329,7 +406,14 @@ def remind(dry=False):
 
 
 def state():
-    return {"shelf": sorted_shelf(), "habits": habits_today(), "date": date.today().isoformat()}
+    items = sorted_shelf()
+    have = {books.norm(i["title"]) for i in items}
+    recs = books.load()
+    return {"shelf": [i for i in items if i["status"] != "queued"], "queue": queued(items),
+            "refill": next((i["title"] for i in items if i.get("refill")), None),
+            "recs": {"busy": books.busy(recs), "at": recs.get("at", 0), "error": recs.get("error"),
+                     "items": [{**r, "fresh": sum(books.norm(b) not in have for b in r["books"])} for r in recs.get("items", [])]},
+            "habits": habits_today(), "date": date.today().isoformat()}
 
 
 def main(a):
@@ -340,7 +424,26 @@ def main(a):
     if cmd == "search":
         print(json.dumps(search(unb64(a[1]).strip(), int(a[2]) if len(a) > 2 else 1)))
         return
-    if cmd == "add":
+    if cmd == "recommend-run":
+        books.run([i["title"] for i in shelf()])
+        return
+    if cmd == "bulk":
+        bulk(unb64(a[1]))
+    elif cmd == "start":
+        start_book(a[1])
+    elif cmd == "refill-skip":
+        refill_skip()
+    elif cmd == "recommend":
+        books.start(os.path.realpath(__file__))
+    elif cmd in ("rec-queue", "rec-open"):
+        found = books.load().get("items", [])
+        n = int(a[1])
+        if 0 <= n < len(found):
+            if cmd == "rec-queue":
+                bulk("\n".join(found[n]["books"]))
+            elif books.valid(found[n]):
+                subprocess.run(["/usr/bin/open", found[n]["url"]])
+    elif cmd == "add":
         add(json.loads(unb64(a[1])))
     elif cmd == "set":
         set_field(a[1], a[2], a[3])

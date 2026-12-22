@@ -67,7 +67,17 @@ Open this any time: `keys` in a terminal, or Raycast → "Sakura Shortcuts".
 
 ## Raycast (type the name)
 FamCare Mode · Next Wallpaper · Random Wallpaper · Private Wallpapers Off · Private Wallpapers On ·
-Spotify Play/Pause · Spotify Next Track · Search AniList `<title>` · Search Manga (MangaDex) `<title>` · Sakura Shortcuts
+Spotify Play/Pause · Spotify Next Track · Search AniList `<title>` · Search Manga (MangaDex) `<title>` · Sticky Note `<tasks>` · Sakura Shortcuts
+
+## Sticky notes
+| Do | Gets |
+|---|---|
+| Raycast → Sticky Note, or `note buy milk` in a terminal | New note with one task |
+| `note "groceries: milk; eggs"` | Titled note with a list (`;` separates tasks) |
+| Yellow **+** pad on the desktop | Empty note, start typing (Enter adds the next task) |
+| Click / double-click a task | Tick it / edit it (clear the text to remove it) |
+| Drag · hover → ● · × | Move · change colour · remove |
+| `note` / `note undo` (or ↩ by the pad) | List them / bring back what was removed |
 
 ## Desktop widgets
 | Action | Does |
@@ -75,7 +85,7 @@ Spotify Play/Pause · Spotify Next Track · Search AniList `<title>` · Search M
 | Drag any widget | Move it (remembered) |
 | Double-click a widget | Snap it back to its default spot |
 | Click a paper | Open it on Hugging Face |
-| Click a PR | Open it on GitHub |
+| Double-click a PR | Popup with its summary, checks, files and talk (Esc closes) |
 | ⏮ ⏯ ⏭ on Now Playing | Control Spotify |
 
 ## Git diffs (delta)

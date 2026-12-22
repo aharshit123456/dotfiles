@@ -1,0 +1,3 @@
+#!/bin/zsh
+# note buy milk  ·  note "groceries: milk; eggs"  ·  note  (list)  ·  note undo
+exec /opt/homebrew/bin/python3 -I $HOME/.config/sakura-widgets/notes.py "${@#--widget}"

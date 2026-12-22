@@ -185,11 +185,17 @@ def anilist(q, page):
     return out, d["pageInfo"]["hasNextPage"]
 
 
+def english(doc):
+    """Open Library files a work under its original title (Идиот); use the English edition's if there is one."""
+    ed = ((doc.get("editions") or {}).get("docs") or [{}])[0]
+    return ed["title"] if "eng" in (ed.get("language") or []) and ed.get("title") else doc["title"]
+
+
 def openlibrary(q, page):
     url = "https://openlibrary.org/search.json?" + urllib.parse.urlencode(
-        {"q": q, "page": page, "limit": 8, "fields": "key,title,author_name,first_publish_year,number_of_pages_median,cover_i"})
+        {"q": q, "page": page, "limit": 8, "lang": "en", "fields": "key,title,author_name,first_publish_year,number_of_pages_median,cover_i,editions,editions.title,editions.language"})
     d = json.load(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=10))
-    out = [{"source_id": f"openlibrary:{b['key']}", "title": b["title"], "kind": "book", "unit": "p",
+    out = [{"source_id": f"openlibrary:{b['key']}", "title": english(b), "kind": "book", "unit": "p",
             "total": b.get("number_of_pages_median"), "year": b.get("first_publish_year"),
             "author": (b.get("author_name") or [None])[0],
             "cover": f"https://covers.openlibrary.org/b/id/{b['cover_i']}-S.jpg" if b.get("cover_i") else None,

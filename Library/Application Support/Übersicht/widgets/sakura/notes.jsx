@@ -98,6 +98,8 @@ export const className = css`
   .it.doing .tx { font-weight: 700; color: #a8380a; }
   .it.done .tx { text-decoration: line-through; opacity: 0.45; }
   .it.done .box { background: rgba(53, 34, 60, 0.7); border-color: transparent; color: #fff; }
+  .note.fc { border-top: 5px solid #1c7ed6; padding-top: 12px; }
+  .badge { position: absolute; left: 6px; top: 3px; padding: 0 5px; border-radius: 6px; font: 700 8.5px/12px -apple-system, sans-serif; color: #fff; background: #1c7ed6; }
   input { width: 100%; box-sizing: border-box; font: 400 12.5px/1.3 Noteworthy, "Marker Felt", sans-serif; color: #35223c; background: none; border: 0; outline: none;
           padding: 2px 0; -webkit-user-select: text; user-select: text; cursor: text; }
   input::placeholder { color: rgba(53, 34, 60, 0.42); }
@@ -123,10 +125,12 @@ const Note = ({ n, s, dispatch }) => {
   const left = n.items.filter((i) => !i.done).length;
   const tick = (i) => act(dispatch, `tick ${n.id} ${i.id}`, patch(n.id, (m) => ({ ...m, items: m.items.map((k) => (k.id === i.id ? next(k) : k)) })));
   return (
-    <div className="note" style={{ left: `${n.x}px`, top: `${n.y}px`, "--paper": PAPER[n.color % PAPER.length], "--tilt": `${tilt(n.id)}deg` }}
+    <div className={`note ${n.fc ? "fc" : ""}`} style={{ left: `${n.x}px`, top: `${n.y}px`, "--paper": PAPER[n.color % PAPER.length], "--tilt": `${tilt(n.id)}deg` }}
          onMouseDown={(e) => { if (e.button === 0) dragger(e.currentTarget, e, n.x, n.y, (x, y) => act(dispatch, `move ${n.id} ${Math.round(x)} ${Math.round(y)}`, patch(n.id, (m) => ({ ...m, x, y })))); }}>
       <span className="tape" />
+      {n.fc && <span className="badge">FC</span>}
       <span className="tools" {...noDrag}>
+        <button title={n.fc ? "FamCare note · click to make personal" : "mark this note as FamCare"} onClick={() => act(dispatch, `fc ${n.id}`, patch(n.id, (m) => ({ ...m, fc: !m.fc })))}>fc</button>
         <button className="dot" title="next colour" onClick={() => act(dispatch, `color ${n.id}`, patch(n.id, (m) => ({ ...m, color: (m.color + 1) % PAPER.length })))} />
         <button className="x" title="remove note" onClick={() => act(dispatch, `drop ${n.id}`, (ns) => ns.filter((m) => m.id !== n.id))}>×</button>
       </span>

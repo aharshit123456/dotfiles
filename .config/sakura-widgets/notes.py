@@ -12,6 +12,7 @@ The widget calls (text always as base64, never raw in the shell):
   add <note> <b64 text>          add task(s) to a note
   tick <note> <task>             next state: added -> working on it -> done -> added
   edit <note> <task|title> <b64> change the text (empty text removes the task)
+  fc <note>                      mark a note as FamCare work (or not); only those sync to Notion
   drop <note> [task]             remove a task, or the whole note
   color <note>                   next colour
   move <note> <x> <y>            remember where it was dragged
@@ -25,6 +26,7 @@ import os
 import re
 import sys
 import uuid
+from datetime import date
 
 FILE = os.path.expanduser("~/.local/share/sakura-widgets/notes.json")
 COLORS = 5                       # keep in sync with the widget's palette
@@ -130,8 +132,11 @@ def command(d, a):
             item["done"] = False
         elif item.get("doing"):
             item["doing"], item["done"] = False, True
+            item["done_on"] = date.today().isoformat()      # lets the Notion sync skip old finished tasks
         else:
             item["doing"] = True
+    elif cmd == "fc":
+        n["fc"] = not n.get("fc")
     elif cmd == "edit":
         text = " ".join(unb64(args[2]).split())[:200]
         if args[1] == "title":

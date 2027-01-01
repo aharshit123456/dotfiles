@@ -15,7 +15,7 @@ export const refreshFrequency = 30000;
 
 // ---------- state ----------
 const savedTab = () => { try { return Number(localStorage.getItem("sakura-shelf-tab")) || 0; } catch (e) { return 0; } };
-export const initialState = { th: {}, data: null, tab: savedTab(), open: null, modal: null, q: "", results: [], page: 0, more: false, loading: false, hLabel: "", hTarget: 1, hTimes: [], hDays: [], hEdit: null, bulk: "", queueOpen: false, saving: false, showDone: false };
+export const initialState = { th: {}, data: null, tab: savedTab(), open: null, modal: null, q: "", results: [], page: 0, more: false, loading: false, hLabel: "", hTarget: 1, hTimes: [], hDays: [], hEdit: null, bulk: "", queueOpen: false, saving: false, showDone: false, find: "" };
 
 const parse = (out) => { try { return JSON.parse(out); } catch (e) { return null; } };
 export const updateState = (ev, s) => {
@@ -27,6 +27,7 @@ export const updateState = (ev, s) => {
     }
     case "DATA": return ev.data ? { ...s, data: ev.data, saving: false } : { ...s, saving: false };
     case "PATCH": return { ...s, ...ev.patch };
+    case "NOTES": return { ...s, modal: "notes", noteBook: ev.id };
     case "TAB": try { localStorage.setItem("sakura-shelf-tab", ev.tab); } catch (e) {} return { ...s, tab: ev.tab, open: null };
     case "OPEN": return { ...s, open: s.open === ev.id ? null : ev.id };
     case "MODAL": {
@@ -141,6 +142,7 @@ export const className = css`
   .refill .top1 { background: var(--accent); color: #170d24; font-weight: 700; text-shadow: none; }
   .refill .later { opacity: 0.6; }
   .queue { margin-top: 4px; font-size: 11px; }
+  .find { width: 100%; box-sizing: border-box; font-size: 11px; margin-bottom: 3px; }
   .qi { display: flex; gap: 5px; align-items: center; padding: 2px 0; }
   .qi .t { flex: 1; min-width: 0; }
   .qi button { padding: 0 6px; }
@@ -170,10 +172,31 @@ export const className = css`
   .habit:hover .rm { opacity: 0.6; }
   .habit .rm:hover { opacity: 1; background: rgba(255, 107, 139, 0.35); }
   .when { font-size: 9.5px; opacity: 0.55; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .fromlog { font-size: 10.5px; opacity: 0.75; padding: 3px 0; font-variant-numeric: tabular-nums; }
   .when.due { opacity: 1; color: #ffd27a; animation: blink 2s ease-in-out infinite; }
   @keyframes blink { 50% { opacity: 0.55; } }
   .daybar { height: 2px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); margin: 2px 0 6px; overflow: hidden; }
   .daybar i { display: block; height: 100%; background: #8ff0d0; box-shadow: 0 0 8px #8ff0d0; transition: width 0.4s; }
+
+  .list.tall { max-height: 138px; }
+  .watch { margin-bottom: 6px; }
+  .vrow { display: flex; gap: 6px; align-items: center; font-size: 11px; }
+  .vrow .vt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  .vrow .vt:hover { color: var(--accent); }
+  .vrow button { padding: 0 5px; font-size: 10px; }
+  .vrow .tick { width: 14px; height: 14px; padding: 0; flex: none; }
+  .vid.seen .tick { background: #8ff0d0; color: #170d24; text-shadow: none; }
+  .vsub { font-size: 9px; opacity: 0.65; margin: 1px 0 4px 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vid input { width: calc(100% - 20px); box-sizing: border-box; margin: 0 0 6px 20px; font-size: 10.5px; }
+
+  .notes { max-height: 30vh; overflow-y: auto; }
+  .nt { margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+  .nt .ntx { font-size: 12px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+  .nt.excerpt .ntx { font-style: italic; border-left: 2px solid var(--accent); padding-left: 8px; }
+  .nt .row { margin-top: 4px; }
+  .modal textarea { width: 100%; box-sizing: border-box; height: 96px; resize: vertical; font: inherit; font-size: 12px; color: #fff;
+                    background: rgba(255, 255, 255, 0.08); border: 0; border-radius: 7px; outline: none; padding: 8px 10px; -webkit-user-select: text; user-select: text; }
+  .pg { width: 48px; font-size: 11px; }
 
   /* pop-up */
   .backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(10, 5, 18, 0.45); display: flex; align-items: flex-start; justify-content: center;
@@ -244,6 +267,7 @@ const Reading = ({ s, dispatch }) => {
             {["reading", "paused", "done"].map((st) => (
               <button key={st} className={`pill ${m.status === st ? "on" : ""}`} onClick={() => act(dispatch, `set ${m.id} status ${st}`)}>{st}</button>
             ))}
+            <button title="notes and excerpts" onClick={() => dispatch({ type: "NOTES", id: m.id })}>✎{(m.notes || []).length || ""}</button>
             <button className="x" title="remove" onClick={() => act(dispatch, `remove ${m.id}`)}>×</button>
           </div>
         )}
@@ -271,9 +295,11 @@ const Next = ({ s, dispatch }) => {
       )}
       {s.queueOpen && (
         <div className="queue">
-          {queue.map((m) => (
+          <input className="find" placeholder={`search ${queue.length} books or authors…`} value={s.find || ""} onChange={(e) => dispatch({ type: "PATCH", patch: { find: e.target.value } })} />
+          {queue.filter((m) => m.title.toLowerCase().includes((s.find || "").trim().toLowerCase())).map((m) => (
             <div className="qi" key={m.id}>
-              <span className="t">{m.title}</span>
+              <span className="t" title={m.title}>{m.title}</span>
+              <button title="notes and excerpts" onClick={() => dispatch({ type: "NOTES", id: m.id })}>✎{(m.notes || []).length || ""}</button>
               <button title="start reading" onClick={begin(m.id)}>▶</button>
               <button title="remove" onClick={() => act(dispatch, `remove ${m.id}`)}>×</button>
             </div>
@@ -285,6 +311,30 @@ const Next = ({ s, dispatch }) => {
 };
 
 // ---------- today tab ----------
+// two videos a day; tick one and there is room for a public after-thought
+const Watch = ({ s, dispatch }) => {
+  const picks = (s.data.watch && s.data.watch.picks) || [];
+  const run1 = (cmd) => (e) => { e.stopPropagation(); act(dispatch, cmd); };
+  const saveNote = (v, el) => { if (el.value.trim() !== v.note) act(dispatch, `video-note ${v.id} '${b64(el.value.trim())}'`); };
+  return (
+    <div className="watch" {...noDrag}>
+      {!picks.length && <div className="empty"><span className="spin" />finding today's videos…</div>}
+      {picks.map((v) => (
+        <div className={`vid ${v.watched ? "seen" : ""}`} key={v.id}>
+          <div className="vrow">
+            <button className="tick" title={v.watched ? "watched" : "mark as watched"} onClick={run1(`video-watched ${v.id}`)}>{v.watched ? "✓" : ""}</button>
+            <span className="vt" title={`${v.title} · ${v.channel}`} onClick={run1(`video-open ${v.id}`)}>{v.title}</span>
+            {!v.watched && <button title="something else" onClick={run1(`video-skip ${v.id}`)}>↻</button>}
+          </div>
+          <div className="vsub">{v.field} · {v.len}</div>
+          {v.watched && <input key={v.note} defaultValue={v.note} maxLength={600} placeholder="after-thought (optional, public)"
+                               onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} onBlur={(e) => saveNote(v, e.currentTarget)} />}
+        </div>
+      ))}
+    </div>
+  );
+};
+
 const Today = ({ s, dispatch }) => {
   const hs = s.data.habits;
   if (!hs.length) return <div className="empty">No habits yet. Press + to add one.</div>;
@@ -292,7 +342,9 @@ const Today = ({ s, dispatch }) => {
   const live = hs.filter((h) => !h.off);   // rest-day habits (e.g. office on Sunday) don't count today
   const total = live.reduce((a, h) => a + h.target, 0) || 1, done = live.reduce((a, h) => a + Math.min(h.count, h.target), 0);
   return [
+    <Watch s={s} dispatch={dispatch} key="_watch" />,
     <div className="daybar" key="_bar"><i style={{ width: `${(100 * done) / total}%` }} /></div>,
+    s.data.log && <div className="fromlog" key="_log" title="from the Daily Log app, checked every 10 min">{s.data.log.protein_g} of {s.data.log.protein_target} g protein · {s.data.log.kcal} kcal</div>,
     ...hs.map((h) => {
       const full = h.count >= h.target;
       return (
@@ -324,22 +376,59 @@ const Recs = ({ s, dispatch }) => {
   const look = () => { dispatch({ type: "PATCH", patch: { data: { ...s.data, recs: { ...r, busy: true, error: null } } } }); act(dispatch, "recommend"); };
   return (
     <div className="modal" onMouseDown={(e) => e.stopPropagation()}>
-      <h3>new books · blinkit → zepto → amazon</h3>
+      <h3>combos · blinkit → zepto → amazon → flipkart</h3>
       <div className="row">
-        <span className="hint grow">{r.busy ? <span><span className="spin" />searching, about half a minute…</span> : r.error || (r.at ? `found ${new Date(r.at * 1000).toLocaleDateString()} · check the price in the store` : "Nothing searched yet.")}</span>
+        <span className="hint grow">{r.busy ? <span><span className="spin" />searching, a few minutes…</span> : r.error || (r.at ? `found ${new Date(r.at * 1000).toLocaleDateString()} · check the price in the store` : "Nothing searched yet.")}</span>
         <button className="cta" disabled={r.busy} onClick={look}>{r.items.length ? "Search again" : "Find books"}</button>
       </div>
       <div className="results">
         {r.items.map((x, n) => (
           <div className="res" key={x.url}>
             <div style={{ minWidth: 0, flex: 1 }}>
-              <div className="rt"><span className="tag">{x.store}</span>{x.name}{x.price ? ` · ${x.price}` : ""}</div>
+              <div className="rt"><span className="tag">{x.store}</span><b>{x.price}</b> · {x.name}</div>
               <div className="rs" title={x.books.join(", ")}>{x.books.join(" · ")}</div>
             </div>
             <button onClick={() => act(dispatch, `rec-open ${n}`)}>open</button>
             <button disabled={!x.fresh} onClick={() => act(dispatch, `rec-queue ${n}`)}>{x.fresh ? "queue" : "queued ✓"}</button>
           </div>
         ))}
+      </div>
+    </div>
+  );
+};
+
+// notes and excerpts for one book; the draft survives closing the window
+const Notes = ({ s, dispatch }) => {
+  const book = [...s.data.shelf, ...(s.data.queue || [])].find((b) => b.id === s.noteBook);
+  if (!book) return null;
+  const d = { id: book.id, type: "note", text: "", page: "", public: false, ...(s.draft && s.draft.id === book.id ? s.draft : {}) };
+  const set = (p) => dispatch({ type: "PATCH", patch: { draft: { ...d, ...p } } });
+  const save = () => { if (!d.text.trim()) return; act(dispatch, `note-add ${book.id} '${b64(JSON.stringify(d))}'`); dispatch({ type: "PATCH", patch: { draft: null } }); };
+  return (
+    <div className="modal" onMouseDown={(e) => e.stopPropagation()}>
+      <h3>{book.title.split(" — ")[0]}</h3>
+      <div className="notes">
+        {(book.notes || []).map((n) => (
+          <div className={`nt ${n.type}`} key={n.id}>
+            <div className="ntx">{n.text}</div>
+            <div className="row">
+              <span className="rl">{n.page ? `p ${n.page} · ` : ""}{n.date.startsWith(String(new Date().getFullYear())) ? n.date.slice(5) : n.date}</span>
+              <span className="grow" />
+              <button className={`pill ${n.public ? "on" : ""}`} title="click to change" onClick={() => act(dispatch, `note-public ${book.id} ${n.id}`)}>{n.public ? "on the site" : "private"}</button>
+              <button className="x" title="delete" onClick={() => act(dispatch, `note-del ${book.id} ${n.id}`)}>×</button>
+            </div>
+          </div>
+        ))}
+      </div>
+      <textarea autoFocus placeholder={d.type === "excerpt" ? "copy the passage here…" : "what did you make of it?"} value={d.text} maxLength={3000}
+                onChange={(e) => set({ text: e.target.value })}
+                onKeyDown={(e) => { if (e.key === "Escape") dispatch({ type: "MODAL", modal: null }); if (e.key === "Enter" && e.metaKey) save(); }} />
+      <div className="row">
+        {["note", "excerpt"].map((t) => <button key={t} className={`pill ${d.type === t ? "on" : ""}`} onClick={() => set({ type: t })}>{t}</button>)}
+        <input className="pg" placeholder="page" value={d.page} onChange={(e) => set({ page: e.target.value })} />
+        <button className={`pill ${d.public ? "on" : ""}`} onClick={() => set({ public: !d.public })}>{d.public ? "✓ publish to site" : "private"}</button>
+        <span className="grow" />
+        <button className="cta" disabled={!d.text.trim()} onClick={save}>Save</button>
       </div>
     </div>
   );
@@ -469,7 +558,7 @@ export const render = (s, dispatch) => {
           {s.tab === 0 && (
             <span className="quick" {...noDrag}>
               {(s.data.queue || []).length > 0 && <button title="next up" onClick={() => dispatch({ type: "PATCH", patch: { queueOpen: !s.queueOpen } })}>{s.queueOpen ? "▾" : "▸"} {s.data.queue.length}</button>}
-              <button title="find new books" onClick={() => dispatch({ type: "MODAL", modal: "recs" })}>✨</button>
+              <button title="find combos" onClick={() => dispatch({ type: "MODAL", modal: "recs" })}>✨</button>
             </span>
           )}
           <button className="add" title={s.tab === 0 ? "add a manga or book" : "add a habit"} {...noDrag}
@@ -477,11 +566,11 @@ export const render = (s, dispatch) => {
         </div>
         {s.tab === 0 && (s.data.refill || (s.queueOpen && (s.data.queue || []).length))
           ? <Next s={s} dispatch={dispatch} />
-          : <div className="list" key={s.tab}>{s.tab === 0 ? <Reading s={s} dispatch={dispatch} /> : <Today s={s} dispatch={dispatch} />}</div>}
+          : <div className={`list ${s.tab === 1 ? "tall" : ""}`} key={s.tab}>{s.tab === 0 ? <Reading s={s} dispatch={dispatch} /> : <Today s={s} dispatch={dispatch} />}</div>}
       </div>
       {s.modal && (
         <div className="backdrop" style={vars(s.th, "manga")} onMouseDown={() => dispatch({ type: "MODAL", modal: null })}>
-          {s.modal === "book" ? <AddBook s={s} dispatch={dispatch} /> : s.modal === "recs" ? <Recs s={s} dispatch={dispatch} /> : <AddHabit s={s} dispatch={dispatch} />}
+          {s.modal === "book" ? <AddBook s={s} dispatch={dispatch} /> : s.modal === "recs" ? <Recs s={s} dispatch={dispatch} /> : s.modal === "notes" ? <Notes s={s} dispatch={dispatch} /> : <AddHabit s={s} dispatch={dispatch} />}
         </div>
       )}
     </div>

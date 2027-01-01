@@ -14,6 +14,9 @@ Commands (text arguments are base64 so nothing typed in the widget reaches the s
   bulk <b64 text>                queue a pasted list, one book per line
   start <id>                     move a queued book to reading
   refill-skip                    dismiss the "what next?" card
+  video-watched|video-skip|video-open <id>, video-note <id> <b64 text>   today's two videos
+  note-add <id> <b64 json>       a note or excerpt on a book {type, text, page, public}
+  note-public|note-del <id> <note>   put it on the site or take it off / delete it
   recommend                      look for new book sets (background); rec-queue <n> / rec-open <n>
   habit-set <id> <count>         today's count for a habit (0..target)
   habit-add <b64 json>           {label, target, remind: ["HH:MM", ...]}
@@ -21,6 +24,7 @@ Commands (text arguments are base64 so nothing typed in the widget reaches the s
   habit-remove <id>
   habit-tick <id>                log one more serving today (the popup's Done button)
   snooze <id> <minutes>          remind again later (the popup's Snooze button)
+  log-sync                       tick habits from the Daily Log phone app now ("remind" also does this every 10 min)
   remind                         send due reminders (run every 5 min by launchd: com.sakura.habit-reminders)
 Every command except search and remind prints the new state.
 
@@ -34,15 +38,20 @@ from datetime import date, datetime, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))  # -I drops the script's folder
 import books
+import publish
+import videos
 
 HOME = os.path.expanduser("~")
 SHELF = os.path.join(HOME, ".config/sakura-widgets/manga.json")
 HABITS = os.path.join(HOME, ".config/sakura-widgets/habits.json")
 LOG = os.path.join(HOME, ".local/share/sakura-widgets/habits-log.json")
 SENT = os.path.join(HOME, ".local/share/sakura-widgets/reminders-sent.json")
+NOTES = os.path.join(HOME, ".local/share/sakura-widgets/book-notes.json")  # not in dotfiles: may be private
 CFG = os.path.join(HOME, ".config/sakura-widgets/config.json")
 NOTIFIER = "/opt/homebrew/bin/terminal-notifier"  # fallback when the popup isn't built
 POPUP = os.path.join(HOME, ".local/bin/sakura-popup")  # build: see ~/.config/sakura-widgets/popup/sakura-popup.swift
+DAILY_LOG = os.path.join(HOME, "Desktop/personal/diet/daily-log")  # the phone app's project; its CLI holds the sign-in
+FROM_LOG = os.path.join(HOME, ".local/share/sakura-widgets/daily-log.json")  # today's numbers and what they already ticked
 LATE_OK = 2 * 3600  # a missed reminder still fires up to this long after its time
 UA = {"User-Agent": "sakura-desktop-widget", "Content-Type": "application/json", "Accept": "application/json"}
 DEFAULT_HABITS = [{"id": "gym", "label": "gym", "target": 1, "remind": ["07:00"]},
@@ -120,8 +129,8 @@ def set_field(iid, field, value):
 
 
 def queued(items):
-    """Queued books, best rated first; unrated ones keep the order they were added in."""
-    return sorted((i for i in items if i["status"] == "queued"), key=lambda i: -i.get("score", 0))
+    """Queued books in reading-roadmap order; books without a place follow, best rated first."""
+    return sorted((i for i in items if i["status"] == "queued"), key=lambda i: (i.get("order", 10**6), -i.get("score", 0)))
 
 
 def bulk(text):
@@ -161,6 +170,40 @@ def add(entry):
                   "unit": entry.get("unit", "ch"), "chapter": 0, "total": entry.get("total"), "status": "reading",
                   "cover": entry.get("cover"), "url": entry.get("url"), "source_id": key, "updated": int(time.time())})
     save(SHELF, items)
+
+
+# ---------- notes and excerpts ----------
+def book_notes():
+    try:
+        with open(NOTES) as f:
+            return json.load(f)
+    except FileNotFoundError:    # anything else must surface: saving over an unreadable file would lose notes
+        return {}
+
+
+def note_command(cmd, iid, arg):
+    notes = book_notes()
+    mine = notes.setdefault(iid, [])
+    if cmd == "note-add":
+        spec = json.loads(unb64(arg))
+        text = str(spec.get("text", "")).strip()[:3000]
+        if not text or not any(i["id"] == iid for i in shelf()):
+            return
+        mine.append({"id": uuid.uuid4().hex[:8], "type": "excerpt" if spec.get("type") == "excerpt" else "note", "text": text,
+                     "page": str(spec.get("page", "")).strip()[:8], "public": spec.get("public") is True,
+                     "date": date.today().isoformat()})
+    elif cmd == "note-public":
+        for n in mine:
+            if n["id"] == arg:
+                n["public"] = not n["public"]
+    elif cmd == "note-del":
+        notes[iid] = [n for n in mine if n["id"] != arg]
+    save(NOTES, notes)
+
+
+def with_notes(items):
+    notes = book_notes()
+    return [{**i, "notes": notes.get(i["id"], [])} for i in items]
 
 
 # ---------- search ----------
@@ -327,6 +370,11 @@ def habit_update(hid, spec):
     save(HABITS, h)
 
 
+def habit_remove(hid):
+    """Take a habit off the list. Its past ticks stay in the history file."""
+    save(HABITS, [h for h in habits() if h["id"] != hid])
+
+
 def accent():
     try:
         return json.load(open(os.path.join(HOME, ".cache/sakura-widgets/wall-theme.json"))).get("accent") or "#ff8fc7"
@@ -362,6 +410,38 @@ def snooze(hid, minutes):
     sent = load(SENT, {})
     sent.setdefault("snooze", {})[hid] = int(time.time()) + 60 * max(1, min(240, int(minutes)))
     save(SENT, sent)
+
+
+def apply_log(desk):
+    """Tick what the Daily Log app can prove. Only a rise in the log adds ticks, so an untick made by hand stays."""
+    old = load(FROM_LOG, {})
+    before = old.get("habits", {}) if old.get("date") == desk["date"] else {}
+    if desk["date"] == date.today().isoformat():
+        counts = load(LOG, {}).get(desk["date"], {})
+        for hid, n in desk["habits"].items():
+            if n > before.get(hid, 0) and n > counts.get(hid, 0):
+                habit_set(hid, n)
+    desk["habits"] = {k: max(n, before.get(k, 0)) for k, n in desk["habits"].items()}
+    save(FROM_LOG, {**desk, "at": int(time.time())})
+
+
+def log_sync(every=600):
+    """Ask the Daily Log account what is done today, at most every 10 minutes. Offline or signed out: change nothing."""
+    if time.time() - load(FROM_LOG, {}).get("at", 0) < every:
+        return
+    try:
+        r = subprocess.run(["/opt/homebrew/bin/node", "--no-warnings", "--env-file=.env.local", "sync/cli.ts", "desk"],
+                           cwd=DAILY_LOG, capture_output=True, text=True, timeout=25)
+        desk = json.loads(r.stdout) if r.returncode == 0 else None
+    except (OSError, ValueError, subprocess.SubprocessError):
+        desk = None
+    if desk:
+        apply_log(desk)
+
+
+def log_today():
+    d = load(FROM_LOG, {})
+    return {k: d.get(k) for k in ("protein_g", "protein_target", "kcal")} if d.get("date") == date.today().isoformat() else None
 
 
 def remind(dry=False):
@@ -413,27 +493,37 @@ def remind(dry=False):
 
 def state():
     items = sorted_shelf()
-    have = {books.norm(i["title"]) for i in items}
+    have = {books.base(i["title"]) for i in items}
     recs = books.load()
-    return {"shelf": [i for i in items if i["status"] != "queued"], "queue": queued(items),
+    return {"shelf": with_notes(i for i in items if i["status"] != "queued"), "queue": with_notes(queued(items)),
             "refill": next((i["title"] for i in items if i.get("refill")), None),
             "recs": {"busy": books.busy(recs), "at": recs.get("at", 0), "error": recs.get("error"),
-                     "items": [{**r, "fresh": sum(books.norm(b) not in have for b in r["books"])} for r in recs.get("items", [])]},
-            "habits": habits_today(), "date": date.today().isoformat()}
+                     "items": [{**r, "fresh": sum(books.base(b) not in have for b in r["books"])} for r in recs.get("items", [])]},
+            "watch": videos.today(os.path.realpath(__file__)),
+            "habits": habits_today(), "log": log_today(), "date": date.today().isoformat()}
 
 
 def main(a):
     cmd = a[0] if a else "state"
     if cmd == "remind":
+        if "--dry-run" not in a:
+            log_sync()
         remind(dry="--dry-run" in a)
         return
     if cmd == "search":
         print(json.dumps(search(unb64(a[1]).strip(), int(a[2]) if len(a) > 2 else 1)))
         return
-    if cmd == "recommend-run":
+    if cmd == "videos-fill":
+        videos.fill([i["title"] for i in queued(shelf())])
+        return
+    if cmd.startswith("note-"):
+        note_command(cmd, a[1], a[2])
+    elif cmd.startswith("video-"):
+        videos.command(cmd, [a[1]] + ([unb64(a[2])] if len(a) > 2 else []))
+    elif cmd == "recommend-run":
         books.run([i["title"] for i in shelf()])
         return
-    if cmd == "bulk":
+    elif cmd == "bulk":
         bulk(unb64(a[1]))
     elif cmd == "start":
         start_book(a[1])
@@ -465,8 +555,11 @@ def main(a):
         habit_tick(a[1])
     elif cmd == "snooze":
         snooze(a[1], a[2])
+    elif cmd == "log-sync":
+        log_sync(every=0)
     elif cmd == "habit-remove":
         habit_remove(a[1])
+    publish.publish(with_notes(shelf()), videos.public())
     print(json.dumps(state(), ensure_ascii=False))
 
 

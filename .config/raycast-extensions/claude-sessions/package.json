@@ -1,0 +1,35 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "claude-sessions",
+  "title": "Claude Sessions",
+  "description": "Browse, resume and jump to Claude Code sessions in Ghostty",
+  "icon": "icon.png",
+  "author": "harshit",
+  "license": "MIT",
+  "private": true,
+  "platforms": ["macOS"],
+  "commands": [
+    {
+      "name": "resume-session",
+      "title": "Resume Claude Session",
+      "description": "Search Claude Code sessions and resume one, or jump to it if it is already open",
+      "mode": "view",
+      "keywords": ["claude", "resume", "sessions"]
+    },
+    {
+      "name": "continue-last",
+      "title": "Continue Last Claude Session",
+      "description": "Resume the most recent Claude Code session, or jump to it if it is already open",
+      "mode": "no-view",
+      "keywords": ["claude", "continue"]
+    }
+  ],
+  "dependencies": { "@raycast/api": "^2.18.1", "@raycast/utils": "^2.3.3" },
+  "devDependencies": { "@types/node": "^22.0.0", "@types/react": "^19.0.0", "typescript": "^5.8.0" },
+  "scripts": {
+    "dev": "ray develop",
+    "build": "ray build",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.ts"
+  }
+}
